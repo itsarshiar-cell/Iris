@@ -3,7 +3,7 @@
 // Goal: Compute the iris position relative to the corners of the eyes.
 
 // Landmark indices from MediaPipe's 478-point face mesh
-const EYES = [
+export const EYES = [
     { outer: 33, inner: 133, top: 159, bottom: 145, iris: 468 },
     { outer: 263, inner: 362, top: 386, bottom: 374, iris: 473 }
 ]
@@ -16,7 +16,7 @@ export function gazeFeatures(lm: {x:number;y:number}[]) {
         const o = lm[e.outer], n = lm[e.inner], c = lm[e.iris];
         const w = Math.hypot(n.x - o.x, n.y - o.y);
         const midX = (o.x + n.x)/2, midY = (lm[e.top].y + lm[e.bottom].y)/2;
-        f.push((c.x - midX / w, (c.y - midY)/w));
+        f.push((c.x - midX)/ w, (c.y - midY)/w);
     }
     const ex = (f[0] + f[2])/2, ey = (f[1] + f[3])/2;
     return [1, ex, ey, ex*ey, ex*ex, ey*ey];

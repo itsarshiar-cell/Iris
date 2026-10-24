@@ -3,6 +3,7 @@ import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
+import { GazeDebug } from './ui/GazeDebug.tsx'
 
 function App() {
   const [count, setCount] = useState(0)
@@ -110,6 +111,7 @@ function App() {
               </a>
             </li>
           </ul>
+          <GazeDebug />
         </div>
       </section>
 
