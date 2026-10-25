@@ -3,7 +3,10 @@ import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision' //File
 import { EYES, gazeFeatures } from '../gaze/features' 
 
 type LM = { x: number; y: number }[]
+
+//Value of 0.1 moves the dot 60px
 const SCALE = 600 // pixels per unit of ex/ey in the joystick box; tune it
+const LY_SCALE = 90 // ly is roughtly -1..1
 
 export function GazeDebug() {
     const videoRef = useRef<HTMLVideoElement>(null)
@@ -21,6 +24,7 @@ export function GazeDebug() {
                 baseOptions: { modelAssetPath: 
                     'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task' },
                 runningMode: 'VIDEO', numFaces: 1,
+                outputFaceBlendshapes: true,
             })
         stream = await navigator.mediaDevices.getUserMedia({ video: true })
         if (cancelled) { stream.getTracks().forEach(t => t.stop()); landmarker.close(); return }
@@ -28,8 +32,9 @@ export function GazeDebug() {
         video.srcObject = stream 
         await video.play()
         const loop = () => {
-            const lm = landmarker!.detectForVideo(video, performance.now()).faceLandmarks[0]
-            if (lm) { drawEyes(canvasRef.current!, video, lm); setFeat(gazeFeatures(lm)) }
+            const res = landmarker!.detectForVideo(video, performance.now())
+            const lm = res.faceLandmarks[0], bs = res.faceBlendshapes[0]?.categories
+            if (lm) { drawEyes(canvasRef.current!, video, lm); setFeat(gazeFeatures(lm, bs)) }
             raf = requestAnimationFrame(loop)
         }
         loop()
@@ -42,7 +47,8 @@ export function GazeDebug() {
     }
 }, [])
 
-const [, ex = 0, ey = 0] = feat
+const [, ex = 0, ey = 0, ly = 0] = feat
+
 return (
     <div style ={{ display: 'flex', gap: 16 }}>
         {/* mirror video and canvas together so it feels like a mirror */}
@@ -55,9 +61,9 @@ return (
                 <div style={{ position: 'absolute', left: 99, top: 0, bottom: 0, width: 1, background: '#555'}} />
                 <div style={{ position: 'absolute', top: 99, left: 0, right: 0, height: 1, background: '#555'}} />                {/* -ex because the view is mirrored: the dot moves the way you look */}
                 <div style={{ position: 'absolute', width: 10, height: 10, borderRadius: 5, background: 'red',
-                    left: 95 - ex*SCALE, top: 95 + ey*SCALE }} />
+                    left: 95 - ex*SCALE, top: 95 + ly*LY_SCALE }} />
             </div>
-            <pre>{`ex = ${ex.toFixed(4)}\ney = ${ey.toFixed(4)}`}</pre>
+            <pre>{`ex = ${ex.toFixed(4)}\ney = ${ey.toFixed(4)}\nly = ${ly.toFixed(4)}`}</pre>
         </div>
     </div>
     )
