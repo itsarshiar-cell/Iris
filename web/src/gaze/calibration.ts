@@ -1,0 +1,62 @@
+// calibration.ts
+
+// Goal: Learn a mapping from gaze features (gazeFeatures output) to screen pixels.
+
+// Where the calibration dots appear, as fractions of screen width/height (4x4 grid).
+const POS = [0.1, 0.37, 0.63, 0.9]
+export const TARGETS = POS.flatMap(y => POS.map(x => ({ x, y })))
+
+// One frame of data: the features we saw, and the pixel the user was looking at.
+export type Sample = { f: number[]; x: number; y: number }
+
+// One weight per feature, for each screen axis.
+export type Model = { wx: number[]; wy: number[] }
+
+// Ridge regression: find weights w so that (features · w) ≈ target pixel.
+// Solves (FᵀF + λI) w = Fᵀt. λ (lambda) keeps weights small so the fit doesn't go wild.
+export function fit(samples: Sample[], lambda = 1e-3): Model {
+    const n = samples[0].f.length
+    const A = Array.from({ length: n }, () => new Array(n).fill(0)) // FᵀF
+    const bx = new Array(n).fill(0), by = new Array(n).fill(0)      // Fᵀx, Fᵀy
+    for (const s of samples) {
+        for (let i = 0; i < n; i++) {
+            bx[i] += s.f[i] * s.x
+            by[i] += s.f[i] * s.y
+            for (let j = 0; j < n; j++) A[i][j] += s.f[i] * s.f[j]
+        }
+    }
+    for (let i = 1; i < n; i++) A[i][i] += lambda // skip i = 0, the constant 1 (offset shouldn't be penalized)
+    return { wx: solve(A, bx), wy: solve(A, by) }
+}
+
+// Apply the model to a new frame's features -> screen pixel.
+export function predict(m: Model, f: number[]) {
+    let x = 0, y = 0
+    for (let i = 0; i < f.length; i++) { x += m.wx[i] * f[i]; y += m.wy[i] * f[i] }
+    return { x, y }
+}
+
+// Solve A w = b with Gaussian elimination (fine for a 7x7 system).
+function solve(A: number[][], b: number[]): number[] {
+    const n = b.length
+    const M = A.map((row, i) => [...row, b[i]]) // copy into augmented matrix [A | b]
+    for (let c = 0; c < n; c++) {
+        // pivot: swap in the row with the biggest value in this column, for numerical stability
+        let p = c
+        for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r
+        ;[M[c], M[p]] = [M[p], M[c]]
+        // eliminate this column from every row below
+        for (let r = c + 1; r < n; r++) {
+            const k = M[r][c] / M[c][c]
+            for (let j = c; j <= n; j++) M[r][j] -= k * M[c][j]
+        }
+    }
+    // back-substitute from the last row up
+    const w = new Array(n).fill(0)
+    for (let i = n - 1; i >= 0; i--) {
+        let s = M[i][n]
+        for (let j = i + 1; j < n; j++) s -= M[i][j] * w[j]
+        w[i] = s / M[i][i]
+    }
+    return w
+}
