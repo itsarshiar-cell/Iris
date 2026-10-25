@@ -1,124 +1,89 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { GazeDebug } from './ui/GazeDebug.tsx'
+import { Keyboard } from './ui/Keyboard.tsx'
+import { SuggestionBar } from './ui/SuggestionBar.tsx'
+import { GazeDot } from './ui/GazeDot.tsx'
+import { gazeTarget, useDwell, useMousePoint } from './input/confirm'
+import { suggest } from './input/suggest'
 
-function App() {
-  const [count, setCount] = useState(0)
+// Open the app with ?debug in the URL for the eye-tracking test bench
+const DEBUG = new URLSearchParams(location.search).has('debug')
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+type Message = { from: 'them' | 'me'; text: string }
+const START: Message[] = [
+    { from: 'them', text: 'Coffee at Juniper tomorrow?' },
+    { from: 'me', text: 'Absolutely. Does 10 work?' },
+    { from: 'them', text: 'Recording Response...' },
+]
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-          <GazeDebug />
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+export default function App() {
+    return DEBUG ? <GazeDebug /> : <Chat />
 }
 
-export default App
+function Chat() {
+    const [messages, setMessages] = useState(START)
+    const [text, setText] = useState('')
+    const [shift, setShift] = useState(true)
+    const [symbols, setSymbols] = useState(false)
+    const [paused, setPaused] = useState(false)
+    const sugs = suggest(text)
+
+    // shift turns itself on at the start of a sentence and off after one letter
+    const write = (next: string) => { setText(next); setShift(next === '' || /[.?!] $/.test(next)) }
+    const send = () => {
+        if (!text.trim()) return
+        setMessages(m => [...m, { from: 'me', text: text.trim() }])
+        write('')
+    }
+
+    const select = (id: string) => {
+        if (id === 'pause') return setPaused(p => !p)
+        if (id === 'shift') return setShift(s => !s)
+        if (id === 'layer') return setSymbols(s => !s)
+        if (id === 'delete') return write(text.slice(0, -1))
+        if (id === 'space') return write(text + ' ')
+        if (id === 'return' || id === 'send') return send()
+        if (id.startsWith('sug:')) {
+            const s = sugs[Number(id.slice(4))]
+            if (s) write(text.replace(/\S*$/, s.word) + ' ') // replace the word being typed
+            return
+        }
+        write(text + (shift ? id.toUpperCase() : id))
+    }
+
+    const pointRef = useMousePoint() // swap for the gaze point once calibration is wired in
+    const dwell = useDwell(pointRef, select, id => !paused || id === 'pause') // while paused, only "resume" works
+
+    // keep the newest message in view
+    const listRef = useRef<HTMLDivElement>(null)
+    useEffect(() => { listRef.current!.scrollTop = listRef.current!.scrollHeight }, [messages])
+
+    return (
+        <div className={paused ? 'app paused' : 'app'}>
+            <header className="chat-header">
+                <strong>Iris</strong>
+                <span>Demo</span>
+            </header>
+            <div ref={listRef} className="messages">
+                {messages.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.text}</div>)}
+            </div>
+            <div className="composer">
+                <svg className="composer-plus" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <div className="composer-field">
+                    <span className="composer-text">{text}<span className="caret" /></span>
+                    <div className="send" {...gazeTarget('send', dwell)}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+                    </div>
+                </div>
+            </div>
+            <div className="keyboard-area">
+                <SuggestionBar labels={sugs.map(s => s.label)} dwell={dwell} />
+                <Keyboard caps={shift} symbols={symbols} paused={paused} dwell={dwell} />
+            </div>
+            <GazeDot pointRef={pointRef} />
+        </div>
+    )
+}
