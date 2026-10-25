@@ -1,0 +1,10 @@
+# requirements.txt
+
+# Goal: Python dependencies for the server. Pin versions once things work.
+
+fastapi
+uvicorn[standard]
+faster-whisper
+numpy
+python-dotenv
+# + the LLM provider's SDK
