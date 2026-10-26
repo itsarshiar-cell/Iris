@@ -19,6 +19,19 @@ const PANE = [
     '2150,1580', // bottom-left:  x = left edge at the bottom, y = bottom edge at the left
 ].join(' ')
 
+// Wall and jackets right of the curtain, from near the ceiling to near the floor, same pixel space.
+// The left edge is one straight line along the curtain's last bright fold, which runs from about (2920, 0) to
+// (2860, 1800): nearly vertical, like the column "iris" runs in. The top and bottom run parallel to the coat rail,
+// which rises about 9° to the right (perspective).
+const WALL = [
+    '2925,155', // top-left:     x = just right of the last fold, y = top edge at the left
+    '3640,45', // top-right:    x = right edge, kept in from the frame so wide screens' cropping doesn't cut it, y = top edge at the right
+    '3640,1910', // bottom-right: x = right edge, y = bottom edge at the right (near the floor)
+    '2865,2030', // bottom-left:  x = just right of the last fold lower down, y = bottom edge at the left (~130px above the video's bottom)
+].join(' ')
+// How much the window and wall text slant (skewY, degrees), shared so the two stay parallel
+const TEXT_TILT = -6
+
 // When the inner sash slides out of the pane in hero.mp4 (seconds). The text sharpens over this span.
 const OPEN_START = 3.0
 const OPEN_END = 3.6
@@ -29,7 +42,9 @@ const SHUT_OPACITY = 0.4
 export function Hero() {
     const videoRef = useRef<HTMLVideoElement>(null)
     const textRef = useRef<SVGTextElement>(null)
+    const trackRef = useRef<HTMLElement>(null)
     const blurRef = useRef<SVGFEGaussianBlurElement>(null)
+    const wallRef = useRef<SVGTextElement>(null)
 
     // Sync the text to the video's own clock (once per decoded frame), so it stays in step even if playback stalls
     useEffect(() => {
@@ -56,6 +71,26 @@ export function Hero() {
 
         return () => video.cancelVideoFrameCallback(id)
     }, [])
+
+        useEffect(() => {
+        const track = trackRef.current
+        if (!track) return
+
+        let raf = 0
+        const update = () => {
+            raf = 0
+            const { top, height } = track.getBoundingClientRect()
+            const p = Math.min(Math.max(-top / (height - innerHeight), 0), 1)  // 0 = top of the section, 1 = end of the pinned part
+            const eased = p * p * (3 - 2 * p)
+            wallRef.current?.setAttribute('transform', `translate(${-900 * (1 - eased)} 0)`)  // starts 900px left, behind the curtain
+        }
+        const onScroll = () => { raf ||= requestAnimationFrame(update) }
+
+        update()
+        addEventListener('scroll', onScroll, { passive: true })
+        return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+    }, [])
+
 
     return (
         <section className="relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-slate-950 px-6 py-24 text-center text-white">
@@ -96,7 +131,7 @@ export function Hero() {
                         ref={textRef}
                         filter="url(#hero-haze)"
                         opacity={SHUT_OPACITY}
-                        transform="translate(2352 948) skewY(-6) rotate(-90)"
+                        transform={`translate(2352 948) skewY(${TEXT_TILT}) rotate(-90)`}
                         textAnchor="middle"
                         dominantBaseline="central"
                         textLength="1500"
@@ -107,35 +142,30 @@ export function Hero() {
                         iris
                     </text>
                 </g>
+                
+                <clipPath id="hero-wall"><polygon points={WALL} /></clipPath>
+                <g clipPath="url(#hero-wall)">
+                    {/* start just right of the curtain's last fold, at the same slant as "iris"; the scroll effect slides the text along that slant */}
+                    <g transform={`translate(2960 600) skewY(${TEXT_TILT})`}>
+                        {/* SVG text never wraps, so each line is its own tspan: x="0" returns to the left edge, dy moves down one line */}
+                        <text ref={wallRef} fontSize="140" className="fill-white/85 font-serif italic">
+                            <tspan x="0">They say</tspan>
+                            <tspan x="0" dy="1em">the eyes</tspan>
+                            <tspan x="0" dy="1em">are a</tspan>
+                            <tspan x="0" dy="1em">window</tspan>
+                            <tspan x="0" dy="1em">to the</tspan>
+                            <tspan x="0" dy="1em">soul.</tspan>
+                            <tspan x="0" dy="1.9em" fontSize="100">We may have</tspan>
+                            <tspan x="0" dy="1.2em" fontSize="100">taken that</tspan>
+                            <tspan x="0" dy="1.2em" fontSize="100">literally.</tspan>
+                        </text>
+                    </g>
+                </g>
 
-                {/*<polygon points={PANE} fill="none" stroke="red" strokeWidth="8" /> alignment check for text mask*/}
+                {/*<polygon points={WALL} fill="none" stroke="red" strokeWidth="8" /> */}
             </svg>
 
-            <div className="mx-auto flex max-w-4xl flex-col items-center">
-                <div></div>
-                <h1 className="flex flex-col gap-2">
-                    <span className="text-5xl">Type with your eyes</span>
-                    <span className="font-serif text-6xl italic sm:text-7xl">using just a webcam</span>
-                </h1>
-                <p className="mt-6 max-w-xl text-lg text-white/80">
-                    iris turns an ordinary webcam into an eye-typing keyboard, with reply suggestions and
-                    speech, so you can keep up with a conversation in person.
-                </p>
-                <div className="mt-8 flex flex-wrap justify-center gap-3">
-                    <Button variant="glass" size="xl" nativeButton={false} render={<Link to="/demo" />}>
-                        Try the demo
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="xl"
-                        className="text-white hover:bg-white/10 hover:text-white"
-                        nativeButton={false}
-                        render={<Link to="/how-it-works" />}
-                    >
-                        How it works
-                    </Button>
-                </div>
-            </div>
+        
         </section>
     )
 }
