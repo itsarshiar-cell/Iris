@@ -21,5 +21,10 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // shadcn components export their variant helpers (e.g. buttonVariants) next to the component
+    files: ['src/components/ui/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])
 

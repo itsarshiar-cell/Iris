@@ -21,7 +21,7 @@ A website with an eye-typing demo for having a conversation in person:
 | Face tracking, features, blink detection | Done (`web/src/gaze/`) |
 | Calibration math (ridge regression) | Done (`calibration.ts`), no UI yet |
 | Keyboard, dwell selection, word suggestions | Done, driven by the **mouse** for now |
-| Routing | `react-router` installed, routes not set up yet |
+| Routing | Done (`App.tsx`), demo moved to `pages/Demo.tsx` |
 | Everything else | Stub files with a `// Goal:` / `// Planned:` header describing what goes in them |
 
 ## Architecture
@@ -50,7 +50,7 @@ Files marked **stub** contain only a comment describing their purpose. Read the 
 
 ```
 web/src/
-  App.tsx                 Routes (to do: <Routes> with Layout, move Chat out to pages/Demo.tsx)
+  App.tsx                 Routes: Layout pages, plus full-screen /setup, /demo, /debug
   settings.ts             stub: user preferences (dwell time, input mode, TTS)
   gaze/
     faceTracker.ts        Camera + MediaPipe loop
@@ -173,7 +173,7 @@ npm install
 npm run dev
 ```
 
-Pages: `/demo` for the demo, `/debug` for the eye-tracking test bench (until routes exist, add `?debug` to the URL).
+Pages: `/` for the site, `/demo` for the demo, `/debug` for the eye-tracking test bench.
 
 **Server**
 

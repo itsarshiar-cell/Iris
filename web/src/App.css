@@ -18,7 +18,7 @@
   }
   span {
     font-size: 12px;
-    color: var(--muted);
+    color: var(--text-muted);
   }
 }
 
@@ -43,7 +43,7 @@
   }
   &.me {
     align-self: flex-end;
-    background: var(--accent);
+    background: var(--brand);
     color: #fff;
   }
 }
@@ -59,7 +59,7 @@
   width: 28px;
   height: 28px;
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--brand);
   stroke-width: 2;
   stroke-linecap: round;
 }
@@ -103,7 +103,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--accent);
+  background: var(--brand);
 
   svg {
     width: 20px;
@@ -195,12 +195,12 @@
 }
 
 [data-state='target'] {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--brand);
   outline-offset: -3px;
 }
 
 [data-state='pressed'] {
-  background: var(--accent) !important;
+  background: var(--brand) !important;
   color: #fff;
 }
 
@@ -215,7 +215,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid var(--accent);
+  border: 2px solid var(--brand);
   background: rgba(61, 110, 245, 0.3);
   pointer-events: none;
   opacity: 0;
