@@ -92,15 +92,19 @@ Decided: chats are saved **in the browser** (local history, no accounts).
 
 Gaze can't move the pointer without *some* calibration, so a bare-bones version is here. The polished calibration experience is after the MVP.
 
+Order changed: 1.1/1.2 → 1.5 → 1.3 → 1.4 → 1.6, so gaze is visible as early as possible.
+
 ### 1.1 GazeProvider
-- [ ] One face tracker for the whole app, with a hidden `<video>`; runs only on `/demo` and `/debug`
-- [ ] Every frame: eye state → blink check → features → screen position (once calibrated) → smoothing → `pointRef`
-- [ ] Shares: `pointRef`, `blinkRef`, latest eye state, model + `setModel`, "face lost" flag
-- [ ] `useGaze()` hook to read it
+- [x] Split into `gazeContext.ts` (context + `useGaze`) and `GazeProvider.tsx` (component, used as a layout route around `/demo`)
+- [x] One face tracker for the whole app, with a hidden `<video>`; runs only on `/demo` and `/debug`
+- [x] Every frame: eye state → blink check → features → screen position (once calibrated) → `pointRef` (smoothing added in 1.4)
+- [x] Shares: `pointRef`, `blinkRef`, `eyeRef` (null = face lost), model + `setModel`
+- [x] `useGaze()` hook to read it
+- [x] Camera runs only on pages inside the provider route (not Home etc.)
 
 ### 1.2 Input mode switch
-- [ ] `useGaze().pointRef` gives the mouse or the gaze point depending on the setting
-- [ ] `Demo.tsx` swaps `useMousePoint()` for it
+- [x] `useGaze().pointRef` gives the mouse or the gaze point depending on the setting
+- [x] `Demo.tsx` swaps `useMousePoint()` for it
 
 ### 1.3 Pause dwell during blinks
 - [ ] Pass the blink state into `useDwell` so a blink freezes the dwell timer instead of resetting it or jumping the pointer
@@ -113,12 +117,15 @@ Gaze can't move the pointer without *some* calibration, so a bare-bones version 
 > ⚖️ **Decide:** Tuning values, found by testing (steady but laggy vs. responsive but jittery).
 
 ### 1.5 Basic calibration
-- [ ] Full-screen dots one at a time; collect samples per dot (skipping blinks); fit the model; hand it to `setModel`
-- [ ] Simple way to start it and to redo it from the demo
+- [ ] `/calibrate` page (`ui/CalibrationScreen.tsx`) inside the `GazeProvider` route
+- [ ] 3-second countdown with instructions, then starts by itself (gaze can't select a button before calibration)
+- [ ] 16 dots (the existing 4×4 `TARGETS`), one at a time; per dot: wait for the eyes to settle, record ~1 s of samples (skipping blinks), repeat the dot if too few samples
+- [ ] `fit()` → `setModel` → go to `/demo`
+- [ ] In gaze mode with no model, `/demo` sends the user to `/calibrate`
 - [ ] Calibration lives in memory only (redo after a page reload) until the post-MVP work
+- [ ] Redo from the demo: through the settings panel's "recalibrate" (8.2); until then, go to `/calibrate`
 
-> ⚖️ **Decide:** 16 dots (current `TARGETS`) vs. 9 (faster, less accurate).
-> ⚖️ **Decide:** How the user starts calibration without a mouse (auto-start, or "look at this button").
+Decided: 16 dots; auto countdown; its own page `/calibrate`; `/demo` redirects there when uncalibrated in gaze mode.
 
 ### 1.6 Tune the keyboard for real gaze
 - [ ] Retune key sizes, `MAX_GAP`, `STICK`, default dwell time, row spacing (vertical accuracy is worst)

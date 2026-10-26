@@ -3,10 +3,12 @@ import '../App.css'
 import { Keyboard } from '../ui/Keyboard.tsx'
 import { SuggestionBar } from '../ui/SuggestionBar.tsx'
 import { GazeDot } from '../ui/GazeDot.tsx'
-import { gazeTarget, useDwell, useMousePoint } from '../input/confirm'
+import { gazeTarget, useDwell } from '../input/confirm'
 import { suggest } from '../input/suggest'
 import { useSettings } from '../settings'
 import type { Message } from '../conversation'
+import { useGaze } from '../gaze/gazeContext'
+import { Navigate } from 'react-router'
 
 
 const now = Date.now()
@@ -24,7 +26,7 @@ export function Demo() {
     const [symbols, setSymbols] = useState(false)
     const [paused, setPaused] = useState(false)
     const sugs = suggest(text)
-    const { dwellMs } = useSettings()
+    const { dwellMs, inputMode } = useSettings()
 
     // shift turns itself on at the start of a sentence and off after one letter
     const write = (next: string) => { setText(next); setShift(next === '' || /[.?!] $/.test(next)) }
@@ -49,12 +51,14 @@ export function Demo() {
         write(text + (shift ? id.toUpperCase() : id))
     }
 
-    const pointRef = useMousePoint() // swap for the gaze point once calibration is wired in
+    const { pointRef, model } = useGaze() // mouse or gaze, depending on the inputMode setting
     const dwell = useDwell(pointRef, select, id => !paused || id === 'pause', dwellMs) // while paused, only "resume" works
 
     // keep the newest message in view
     const listRef = useRef<HTMLDivElement>(null)
     useEffect(() => { listRef.current!.scrollTop = listRef.current!.scrollHeight }, [messages])
+
+    if (inputMode === 'gaze' && !model) return <Navigate to="/calibrate" replace />
 
     return (
         <div className={paused ? 'app paused' : 'app'}>
