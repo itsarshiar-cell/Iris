@@ -18,8 +18,8 @@ export function Home() {
     return (
         <>
             <Hero />
-            <HowItWorks />
             <About />
+            <HowItWorks />
             <Privacy />
         </>
     )
