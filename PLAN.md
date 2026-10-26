@@ -127,6 +127,16 @@ Order changed: 1.1/1.2 → 1.5 → 1.3 → 1.4 → 1.6, so gaze is visible as ea
 
 Decided: 16 dots; auto countdown; its own page `/calibrate`; `/demo` redirects there when uncalibrated in gaze mode.
 
+### 1.7 Save the calibration (moved into the MVP)
+- [ ] `gaze/storage.ts`: `saveModel()` / `loadModel()` in localStorage, like settings
+- [ ] Store alongside the model: feature names and window size; `loadModel` returns null if either changed
+- [ ] `GazeProvider` starts with the saved model; `CalibrationScreen` saves after `fit()`
+- [ ] New browser / cleared storage / different window size → calibrate again
+
+Decided: calibration is saved per browser so users don't recalibrate on every visit (same idea as saved chats).
+
+> ⚖️ **Decide:** How a user chooses gaze vs. mouse the first time. Right now only the console can switch it. Options: a "Use my eyes / Use the mouse" choice before entering the demo (picked by whoever sets it up), or the settings panel (8.2) only.
+
 ### 1.6 Tune the keyboard for real gaze
 - [ ] Retune key sizes, `MAX_GAP`, `STICK`, default dwell time, row spacing (vertical accuracy is worst)
 - [ ] Pause key works by gaze alone
@@ -400,7 +410,7 @@ Earlier 💾 steps: data shape (0.6), server resume (2.3), saving transcripts (4
 
 ## After the MVP
 
-- **Full calibration experience:** validation dots + error score (`validate.ts`), saving the calibration (`storage.ts`), face check (`FaceCheck.tsx`), guided setup flow (`Setup.tsx`: permissions → face check → fullscreen → calibrate → validate), recalibration prompts
+- **Full calibration experience:** validation dots + error score (`validate.ts`), face check (`FaceCheck.tsx`), guided setup flow (`Setup.tsx`: permissions → face check → fullscreen → calibrate → validate), recalibration prompts
 - QR-code partner screen
 - Emergency board
 - Self-improving calibration
