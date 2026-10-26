@@ -4,7 +4,7 @@
 // Keep this file to wiring: each feature lives in its own component. Styles: App.css.
 
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Eye, MousePointer2, ScanEye } from 'lucide-react'
 import '../App.css'
 import { Keyboard } from '../ui/Keyboard.tsx'
@@ -12,6 +12,7 @@ import { SuggestionBar } from '../ui/SuggestionBar.tsx'
 import { GazeDot } from '../ui/GazeDot.tsx'
 import { gazeTarget, useDwell } from '../input/confirm'
 import { suggest } from '../input/suggest'
+import { countSelection, finishMessage } from '../input/stats'
 import { updateSettings, useSettings } from '../settings'
 import type { Message } from '../conversation'
 import { useGaze } from '../gaze/gazeContext'
@@ -29,7 +30,8 @@ export function Demo() {
     const [shift, setShift] = useState(true)
     const [symbols, setSymbols] = useState(false)
     const [paused, setPaused] = useState(false)
-    const sugs = suggest(text, messages.map(m => m.text))
+    const noSug = useSearchParams()[0].has('nosug') // /demo?nosug hides suggestions, to measure typing without them
+    const sugs = noSug ? [] : suggest(text, messages.map(m => m.text))
     const { dwellMs, inputMode } = useSettings()
     const navigate = useNavigate()
 
@@ -37,11 +39,13 @@ export function Demo() {
     const write = (next: string) => { setText(next); setShift(next === '' || /[.?!] $/.test(next)) }
     const send = () => {
         if (!text.trim()) return
+        finishMessage(text.trim(), !noSug)
         setMessages(m => [...m, { from: 'me', text: text.trim(), at: Date.now() }])
         write('')
     }
 
     const select = (id: string) => {
+        if (id !== 'pause' && id !== 'mode' && id !== 'recalibrate') countSelection() // only typing counts
         if (id === 'pause') return setPaused(p => !p)
         if (id === 'recalibrate') return navigate('/calibrate')
         // switching to gaze without a calibration lands on /calibrate (the redirect below)

@@ -336,6 +336,48 @@ html {
   border-radius: 1rem;
 }
 
+/* ---- numbers ---- */
+
+#numbers {
+  padding: 6rem clamp(1.5rem, 6vw, 6rem) 4rem;  /* more on top to clear the fixed navbar */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+#numbers > h3 {
+  text-align: center;
+}
+
+.numbers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  width: 100%;
+  max-width: 60rem;  /* same width as .about-grid */
+  margin-inline: auto;
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;  /* the number reads first, the label under it */
+    gap: 0.5rem;
+    padding: 2rem;
+    border-radius: 1rem;
+    background: var(--bubble-them);
+  }
+
+  dd {
+    font-size: 3rem;
+    line-height: 1;
+  }
+
+  dt span {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+}
+
 /* ---- privacy ---- */
 
 #privacy {

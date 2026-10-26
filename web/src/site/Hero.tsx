@@ -4,7 +4,8 @@
 
 // Planned:
 // - Background clip of someone typing by gaze (web/public/hero.mp4) plus a poster frame for slow loads
-// - On mobile: swap "Try the demo" for a note that the demo needs a desktop browser with a webcam
+
+// On phones and tablets (touch-only), the navbar hides "Try the demo" and this shows a note in its place
 
 import { useEffect, useRef } from 'react'
 import { buildKeys, ease, typeWithGaze } from './gazeTyping.ts'
@@ -215,6 +216,10 @@ export function Hero() {
 
                 {/*<polygon points={WALL} fill="none" stroke="red" strokeWidth="8" /> */}
             </svg>
+
+            <p className="absolute inset-x-6 bottom-10 mx-auto hidden max-w-sm rounded-xl bg-black/50 px-5 py-3 font-catamaran text-lg backdrop-blur pointer-coarse:block">
+                The iris demo needs a desktop or laptop browser with a webcam. Open this page there to try it.
+            </p>
         </section>
     )
 }

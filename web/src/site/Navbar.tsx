@@ -63,7 +63,8 @@ export function Navbar() {
                 <Link to="/" className="font-catamaran text-3xl tracking-tight">
                     iris
                 </Link>
-                <Button>
+                {/* phones and tablets get a note in the hero instead: the demo needs a webcam and a mouse-sized screen */}
+                <Button className="pointer-coarse:hidden">
                     <Link to="/demo">Try the demo</Link>
                 </Button>
             </div>
