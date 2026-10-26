@@ -25,7 +25,7 @@ export function Demo() {
     const [shift, setShift] = useState(true)
     const [symbols, setSymbols] = useState(false)
     const [paused, setPaused] = useState(false)
-    const sugs = suggest(text)
+    const sugs = suggest(text, messages.map(m => m.text))
     const { dwellMs, inputMode } = useSettings()
 
     // shift turns itself on at the start of a sentence and off after one letter

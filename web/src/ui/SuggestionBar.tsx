@@ -1,6 +1,6 @@
 // SuggestionBar.tsx
 
-// Goal: Three word suggestions above the keyboard. Slot i is the gaze target "sug:i".
+// Goal: Three word / short-phrase suggestions above the keyboard. Slot i is the gaze target "sug:i".
 
 import { gazeTarget, type Dwell } from '../input/confirm'
 
