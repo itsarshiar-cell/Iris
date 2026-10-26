@@ -10,20 +10,6 @@
   }
 }
 
-/* ---- navbar ---- */
-
-.navbar {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.navbar-links {
-  display: flex;
-  gap: 16px;
-  margin-right: auto;
-}
-
 /* ---- section ---- */
 
 .section {
