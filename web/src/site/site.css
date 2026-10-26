@@ -1,6 +1,7 @@
 /* site.css: styles for the informative pages (site/ components). The demo's styles live in App.css. */
 
 .site {
+  --footer-height: 9rem;  /* Privacy leaves this much of the last screen for the footer */
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -341,7 +342,8 @@ html {
   padding-inline: clamp(1.5rem, 6vw, 6rem);
   padding-block: 6rem 4rem;  /* more on top to clear the fixed navbar */
 
-  /* fills the screen like the other sections; the short content sits in the middle instead of ending the page early */
+  /* fills the screen with the footer, like the other sections; the short content sits in the middle instead of ending the page early */
+  min-height: calc(100svh - var(--footer-height));
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -393,4 +395,50 @@ html {
 /* ---- footer ---- */
 
 .footer {
+  min-height: var(--footer-height);  /* taller when the links wrap on narrow screens */
+  display: flex;
+  align-items: center;
+  padding: 2.5rem clamp(1.5rem, 6vw, 6rem);
+  border-top: 1px solid var(--bubble-them);  /* same hairline as the privacy dropdowns */
+  font-size: 0.9rem;
+  color: var(--text-muted);
+
+  a {
+    transition: color 0.2s;
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+}
+
+.footer-inner {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;  /* the links drop under the wordmark on narrow screens */
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
+/* same as the navbar logo, a size down */
+.footer .footer-logo {
+  display: block;
+  font-family: 'Catamaran', sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.footer-note {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
 }
