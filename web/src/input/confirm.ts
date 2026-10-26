@@ -46,17 +46,13 @@ export function createDweller(dwellMs: number) {
 }
 
 // Runs targetAt + the dwell timer every frame on whatever point pointRef holds.
-export function useDwell(
-    pointRef: RefObject<Point | null>,
-    onSelect: (id: string) => void,
-    accept?: (id: string) => boolean,
-): Dwell {
+export function useDwell( pointRef: RefObject<Point | null>, onSelect: (id: string) => void, accept?: (id: string) => boolean, dwellMs=DWELL_MS ): Dwell {
     const [state, setState] = useState<Dwell>({ id: null, progress: 0, pressed: null })
     const cb = useRef({ onSelect, accept })
     useEffect(() => { cb.current = { onSelect, accept } }) // always call the latest callbacks
 
     useEffect(() => {
-        const step = createDweller(DWELL_MS)
+        const step = createDweller(dwellMs)
         let raf = 0, current: string | null = null, pressed: string | null = null, pressedUntil = 0
         const loop = (now: number) => {
             const p = pointRef.current
@@ -69,7 +65,7 @@ export function useDwell(
         }
         raf = requestAnimationFrame(loop)
         return () => cancelAnimationFrame(raf)
-    }, [pointRef])
+    }, [pointRef, dwellMs])
 
     return state
 }

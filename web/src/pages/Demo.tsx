@@ -1,25 +1,23 @@
-// Demo.tsx
-
-// Goal: "/demo". The conversation demo: chat bubbles, composer, keyboard, suggestions, all selected by dwell.
-
-// Planned:
-// - Swap useMousePoint() for useGaze().pointRef once calibration is wired in (send to /setup first if there's no saved model)
-// - "Them" messages from transcripts, ReplySuggestions, QuickPhrases, MicToggle, SettingsPanel
-// - Keep this file to wiring: each feature lives in its own component
-
 import { useEffect, useRef, useState } from 'react'
+import '../App.css'
 import { Keyboard } from '../ui/Keyboard.tsx'
 import { SuggestionBar } from '../ui/SuggestionBar.tsx'
 import { GazeDot } from '../ui/GazeDot.tsx'
-import { gazeTarget, useDwell, useMousePoint } from '../input/confirm'
+import { gazeTarget, useDwell } from '../input/confirm'
 import { suggest } from '../input/suggest'
+import { useSettings } from '../settings'
+import type { Message } from '../conversation'
+import { useGaze } from '../gaze/gazeContext'
+import { Navigate } from 'react-router'
 
-type Message = { from: 'them' | 'me'; text: string }
+
+const now = Date.now()
 const START: Message[] = [
-    { from: 'them', text: 'Coffee at Juniper tomorrow?' },
-    { from: 'me', text: 'Absolutely. Does 10 work?' },
-    { from: 'them', text: 'Recording Response...' },
+    { from: 'them', text: 'Coffee at Juniper tomorrow?', at: now },
+    { from: 'me', text: 'Absolutely. Does 10 work?', at: now },
+    { from: 'them', text: 'Recording Response...', at: now },
 ]
+
 
 export function Demo() {
     const [messages, setMessages] = useState(START)
@@ -28,12 +26,13 @@ export function Demo() {
     const [symbols, setSymbols] = useState(false)
     const [paused, setPaused] = useState(false)
     const sugs = suggest(text)
+    const { dwellMs, inputMode } = useSettings()
 
     // shift turns itself on at the start of a sentence and off after one letter
     const write = (next: string) => { setText(next); setShift(next === '' || /[.?!] $/.test(next)) }
     const send = () => {
         if (!text.trim()) return
-        setMessages(m => [...m, { from: 'me', text: text.trim() }])
+        setMessages(m => [...m, { from: 'me', text: text.trim(), at:Date.now() }])
         write('')
     }
 
@@ -52,12 +51,14 @@ export function Demo() {
         write(text + (shift ? id.toUpperCase() : id))
     }
 
-    const pointRef = useMousePoint() // swap for the gaze point once calibration is wired in
-    const dwell = useDwell(pointRef, select, id => !paused || id === 'pause') // while paused, only "resume" works
+    const { pointRef, model } = useGaze() // mouse or gaze, depending on the inputMode setting
+    const dwell = useDwell(pointRef, select, id => !paused || id === 'pause', dwellMs) // while paused, only "resume" works
 
     // keep the newest message in view
     const listRef = useRef<HTMLDivElement>(null)
     useEffect(() => { listRef.current!.scrollTop = listRef.current!.scrollHeight }, [messages])
+
+    if (inputMode === 'gaze' && !model) return <Navigate to="/calibrate" replace />
 
     return (
         <div className={paused ? 'app paused' : 'app'}>
