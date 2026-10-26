@@ -46,49 +46,166 @@ html {
 
 /* ---- how it works ---- */
 
-/* keep the columns off the screen edges; scales with width between 1.5rem and 6rem */
 #how-it-works {
-  padding-inline: clamp(1.5rem, 6vw, 6rem);
+  padding-inline: clamp(1.5rem, 6vw, 6rem);  /* keep the content off the screen edges */
 
+  /* like About: the pinned stages are the animation, so skip Section's rise-in */
+  > * {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* a screen of scrolling per stage; the pinned panel inside plays them */
+.how-scroll {
+  height: calc(var(--stages) * 100svh);
+}
+
+.how-sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: 1.5rem;
+  padding-top: 5rem;  /* clear the fixed navbar */
 }
 
-.how-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr 1fr;  /* middle column 1.5x the sides */
-  gap: 3rem;
+.how-heading {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
 
-  @media (width < 50rem) {
-    grid-template-columns: 1fr;  /* stack on phones */
-  }
+/* the window onto the track: one slide wide, the rest cut off */
+.how-carousel {
+  width: min(40rem, 100%);
+  overflow: hidden;
+}
 
-  /* size steps: card titles big, body text normal, notes small */
-  [data-slot='card-title'] {
-    font-size: 1.75rem;
-    line-height: 1.15;
-  }
-  [data-slot='card-content'] {
-    font-size: 1.05rem;
-    line-height: 1.6;
+/* % in translate is of the track's own width, which is one slide, so -100% per stage moves one slide over */
+.how-track {
+  display: flex;
+  translate: calc(var(--stage) * -100%) 0;
+  transition: translate 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
-/* the keyboard sizes itself from its parent's height (flex: 1 rows), so give it one */
-.how-still {
-  aspect-ratio: 2 / 1;
+.how-slide {
+  flex: 0 0 100%;
+  text-align: center;
+  opacity: 0.2;  /* the neighbours fade as they slide away */
+  transition: opacity 0.6s;
+
+  &[data-active] {
+    opacity: 1;
+  }
+
+  h3 {
+    font-family: 'Gothic A1', sans-serif;
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin-top: 0.75rem;
+    font-size: 1.1rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+}
+
+.how-number {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+/* one bar per stage; the current one fills as you scroll through it */
+.how-pips {
+  display: flex;
+  gap: 0.5rem;
+
+  > span {
+    width: 2.5rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--kb-bg);
+    overflow: hidden;
+  }
+
+  > span > span {
+    display: block;
+    height: 100%;
+    background: var(--brand);
+    transform-origin: left;
+  }
+}
+
+/* the demo's UI, smaller. Its styles live in App.css; these only resize it to fit */
+.how-scene {
+  position: relative;  /* the dot is positioned inside it */
+  width: min(40rem, 100%);
   display: flex;
   flex-direction: column;
+  gap: 0.75rem;
   pointer-events: none;
+
+  .keyboard-area {
+    height: auto;
+    aspect-ratio: 2.4;
+    border-radius: 12px;
+  }
+
+  .suggestions { height: 2.25rem; }
+  .suggestion { font-size: 14px; }
+  .keyboard, .key-row { gap: 5px; }
+  .key { font-size: clamp(11px, 2vw, 17px); border-radius: 6px; }
+  .key.action { font-size: clamp(9px, 1.4vw, 13px); }
+
+  /* fixed to the screen in the demo; here it moves within the scene and hops between targets */
+  .gaze-dot {
+    position: absolute;
+    transition: translate 0.35s ease-in-out, opacity 0.3s;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
 }
 
-.how-notes {
-  list-style: decimal;
-  padding-left: 1.25rem;
-  font-size: 0.9rem;
-}
+/* the message once it's been spoken: a sent bubble that fades in above the composer */
+.how-said {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--brand);
+  color: #fff;
+  opacity: 0;
+  translate: 0 0.5rem;
+  transition: opacity 0.4s, translate 0.4s;
 
+  &[data-on] {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  svg { width: 1.1em; height: 1.1em; }
+}
 
 /* ---- about ---- */
 

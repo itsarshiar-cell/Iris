@@ -12,8 +12,8 @@ import { Button } from '@/components/ui/button'
 
 // Sections of Home, not separate pages. Plain <a> so the browser scrolls to the id (React Router's Link doesn't)
 const LINKS = [
-    { to: '/#how-it-works', label: 'How it works' },
     { to: '/#about', label: 'About' },
+    { to: '/#how-it-works', label: 'How it works' },
     { to: '/#privacy', label: 'Privacy' },
 ]
 
@@ -66,7 +66,7 @@ export function Navbar() {
 
             <div className="mx-auto flex max-w-6xl items-center justify-between sm:px-6 lg:px-8">
                 <Link to="/" className="font-catamaran text-3xl tracking-tight">
-                    Iris
+                    iris
                 </Link>
                 <Button>
                     <Link to="/demo">Try the demo</Link>
