@@ -10,7 +10,7 @@ import { useMousePoint, type Point } from '../input/confirm'
 import { useSettings } from '../settings'
 
 export function GazeProvider() {
-    const { inputMode } = useSettings()
+    const {inputMode} = useSettings()
     const videoRef = useRef<HTMLVideoElement>(null)
     const mouseRef = useMousePoint()
     const gazeRef = useRef<Point | null>(null)

@@ -42,7 +42,9 @@ const listeners = new Set<() => void>()
 
 export function updateSettings(change: Partial<Settings>) {
     current = { ...current, ...change }
-    try { localStorage.setItem(KEY, JSON.stringify(current)) } catch { /* private window: keep in memory only */ }
+    try { 
+        localStorage.setItem(KEY, JSON.stringify(current)) 
+    } catch {}
     listeners.forEach(l => l())
 }
 

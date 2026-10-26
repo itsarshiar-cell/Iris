@@ -42,6 +42,7 @@ export function CalibrationScreen() {
                     got++
                 }
                 if (t > SETTLE_MS + COLLECT_MS) {
+                    console.log('dot', i, 'samples', got, 'eye', eyeRef.current) // TEMP: debugging calibration
                     if (got >= MIN_SAMPLES) i++ // enough samples: next dot; otherwise show this one again
                     got = 0
                     dotStart = now

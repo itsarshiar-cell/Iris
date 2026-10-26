@@ -3,8 +3,10 @@
 // Goal: Learn a mapping from gaze features (gazeFeatures output) to screen pixels.
 
 // Where the calibration dots appear, as fractions of screen width/height (4x4 grid).
-const POS = [0.1, 0.37, 0.63, 0.9]
-export const TARGETS = POS.flatMap(y => POS.map(x => ({ x, y })))
+// const POS = [0.1, 0.37, 0.63, 0.9]
+const XS = [0.05, 0.27, 0.5, 0.73, 0.95]          // 5 columns, closer to the edges (the keyboard is full width)
+const YS = [0.1, 0.35, 0.55, 0.68, 0.8, 0.92]     // 6 rows, 4 of them in the lower half
+export const TARGETS = YS.flatMap(y => XS.map(x => ({ x, y })))   // 30 dots
 
 // One frame of data: the features we saw, and the pixel the user was looking at.
 export type Sample = { f: number[]; x: number; y: number }
