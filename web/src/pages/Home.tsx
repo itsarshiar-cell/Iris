@@ -9,7 +9,18 @@
 // - On mobile: say the demo needs a desktop browser with a webcam
 
 import { Hero } from '../site/Hero.tsx'
+import { HowItWorks } from './HowItWorks.tsx'
+import { About } from './About.tsx'
+import { Privacy } from './Privacy.tsx'
 
+// One long page: the hero, then each section in normal flow below it. The navbar links jump to their ids.
 export function Home() {
-    return <Hero />
+    return (
+        <>
+            <Hero />
+            <HowItWorks />
+            <About />
+            <Privacy />
+        </>
+    )
 }

@@ -1,6 +1,6 @@
 // Privacy.tsx
 
-// Goal: "/privacy". What is and isn't collected.
+// Goal: The "Privacy" section of Home (#privacy). What is and isn't collected.
 
 // Planned:
 // - Camera: processed in the browser, never uploaded
@@ -9,6 +9,8 @@
 // - The other person's voice is recorded: tell them / get consent
 // - Calibration and settings stay in this browser (localStorage)
 
+import { Section } from '../site/Section.tsx'
+
 export function Privacy() {
-    return <h1>Privacy</h1>
+    return <Section id="privacy" title="Privacy">{null}</Section>
 }

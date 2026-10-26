@@ -7,8 +7,6 @@
 // - On mobile: swap "Try the demo" for a note that the demo needs a desktop browser with a webcam
 
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
-import { Button } from '@/components/ui/button'
 
 // Corners of the right window pane's glass, in hero.mp4's pixel space (3834x2160, origin top-left).
 // Each pair is "x,y"; the polygon connects them in this order and closes back to the first.
@@ -39,17 +37,79 @@ const OPEN_END = 3.6
 const SHUT_BLUR = 40
 const SHUT_OPACITY = 0.4
 
+// The wall text, typed out by a gaze dot. SVG text never wraps, so each line is its own tspan:
+// x="0" returns to the left edge, dy moves down. beat = pause before this line, for the punchline.
+const WALL_LINES: { text: string; dy?: string; size?: number; beat?: boolean }[] = [
+    { text: 'They say' },
+    { text: 'the eyes', dy: '1em' },
+    { text: 'are a', dy: '1em' },
+    { text: 'window', dy: '1em' },
+    { text: 'to the', dy: '1em' },
+    { text: 'soul.', dy: '1em' },
+    { text: 'We may have', dy: '1.9em', size: 100, beat: true },
+    { text: 'taken that', dy: '1.2em', size: 100 },
+    { text: 'literally.', dy: '1.2em', size: 100 },
+]
+
+// When the video freezes on the open window (seconds into hero.mp4) and the typing starts.
+// The typing runs on its own clock, since a paused video has no frames to sync to.
+const HOLD_AT = OPEN_END
+// Seconds from one letter landing to the next: the dot hops over, then dwells until its ring fills
+const TYPE_LETTER = 0.1     // next letter in the same word
+const TYPE_SPACE = 0.2      // first letter of the next word: a longer hop
+const TYPE_LINE = 0.25      // first letter of the next line
+const TYPE_BEAT = 1.0       // the pause before the punchline
+const TYPE_JITTER = 0.02    // ± random, so the rhythm feels human
+// Share of each gap spent hopping (the rest is the dwell)
+const HOP_SHARE = 0.35
+// Words longer than this many letters + 1 are "predicted": type this many, then the rest appears at once, like iris's suggestions
+const PREDICT_AFTER = 2
+// How long the dot takes to fade after the last letter (seconds)
+const DOT_FADE = 0.4
+
+// One dwell of the gaze dot: at `at` seconds after typing starts, letters [from, to) appear.
+// x, y = center of letter `from`, where the dot dwells; filled in once the font has loaded.
+type Key = { at: number; from: number; to: number; x: number; y: number }
+
+function buildKeys(): Key[] {
+    const keys: Key[] = []
+    let t = 0
+    let i = 0  // index of the current letter across the whole text (spaces included, line breaks not)
+    WALL_LINES.forEach((line, l) => {
+        line.text.split(' ').forEach((word, w) => {
+            if (w > 0) i += 1  // the space
+            const typed = word.length > PREDICT_AFTER + 1 ? PREDICT_AFTER : word.length
+            for (let c = 0; c < typed; c++) {
+                const gap = c > 0 ? TYPE_LETTER
+                    : w > 0 ? TYPE_SPACE
+                    : l === 0 ? TYPE_LETTER
+                    : line.beat ? TYPE_BEAT
+                    : TYPE_LINE
+                t += gap + (Math.random() * 2 - 1) * TYPE_JITTER
+                const last = c === typed - 1
+                keys.push({ at: t, from: i + c, to: last ? i + word.length : i + c + 1, x: 0, y: 0 })
+            }
+            i += word.length
+        })
+    })
+    return keys
+}
+
 export function Hero() {
     const videoRef = useRef<HTMLVideoElement>(null)
     const textRef = useRef<SVGTextElement>(null)
-    const trackRef = useRef<HTMLElement>(null)
     const blurRef = useRef<SVGFEGaussianBlurElement>(null)
     const wallRef = useRef<SVGTextElement>(null)
+    const dotRef = useRef<SVGGElement>(null)
+    const ringRef = useRef<SVGCircleElement>(null)
 
     // Sync the text to the video's own clock (once per decoded frame), so it stays in step even if playback stalls
     useEffect(() => {
         const video = videoRef.current
-        if (!video) return
+        const wall = wallRef.current
+        const dot = dotRef.current
+        const ring = ringRef.current
+        if (!video || !wall || !dot || !ring) return
 
         // 0 = window shut (hazy), 1 = open (sharp)
         const setOpen = (amount: number) => {
@@ -57,50 +117,94 @@ export function Hero() {
             textRef.current?.setAttribute('opacity', String(SHUT_OPACITY + (1 - SHUT_OPACITY) * amount))
         }
 
+        // The wall text's letters in reading order, the same order as getExtentOfChar's indexes
+        const letters = wall.querySelectorAll<SVGTSpanElement>('tspan tspan')
+        let shown = 0
+        const showUpTo = (n: number) => {
+            for (; shown < n; shown++) letters[shown].style.fillOpacity = '1'  // fill-opacity, not opacity: tspans ignore opacity
+        }
+
+        const keys = buildKeys()
+        let k = 0       // the key the dot is hopping to / dwelling on
+        let start = 0   // performance.now() when typing began
+        let raf = 0
+        let cancelled = false
+
+        const ease = (p: number) => p * p * (3 - 2 * p)  // smoothstep: eases in and out
+
+        const type = (now: number) => {
+            const t = (now - start) / 1000
+            while (k < keys.length && keys[k].at <= t) showUpTo(keys[k++].to)
+
+            if (k === keys.length) {
+                const fade = (t - keys[k - 1].at) / DOT_FADE
+                dot.style.opacity = String(Math.max(1 - fade, 0))
+                if (fade < 1) raf = requestAnimationFrame(type)
+                return
+            }
+
+            // Hop from the last letter to this one, then fill the ring while dwelling on it
+            const key = keys[k]
+            const prev = keys[k - 1] ?? key
+            const from = k > 0 ? prev.at : 0
+            const p = (t - from) / (key.at - from)
+            const hop = ease(Math.min(p / HOP_SHARE, 1))
+            const dwell = Math.max((p - HOP_SHARE) / (1 - HOP_SHARE), 0)
+            dot.setAttribute('transform', `translate(${prev.x + (key.x - prev.x) * hop} ${prev.y + (key.y - prev.y) * hop})`)
+            ring.style.strokeDashoffset = String(1 - dwell)
+            raf = requestAnimationFrame(type)
+        }
+
+        // Measure where each dwell lands once the gothic font has loaded (the fallback font's letters sit elsewhere), then type
+        let started = false
+        const startTyping = () => {
+            started = true
+            document.fonts.ready.then(() => {
+                if (cancelled) return
+                for (const key of keys) {
+                    const box = wall.getExtentOfChar(key.from)
+                    key.x = box.x + box.width / 2
+                    key.y = box.y + box.height / 2
+                }
+                start = performance.now()
+                dot.style.opacity = '1'
+                raf = requestAnimationFrame(type)
+            })
+        }
+
         let id = 0
         const tick = () => {
             const p = Math.min(Math.max((video.currentTime - OPEN_START) / (OPEN_END - OPEN_START), 0), 1)
-            setOpen(p * p * (3 - 2 * p)) // smoothstep: eases in and out
+            setOpen(ease(p))
+            // Hold on the open window and type over it. Pausing stops these frame callbacks, so this is the last tick.
+            if (!started && video.currentTime >= HOLD_AT) {
+                video.pause()
+                startTyping()
+            }
             id = video.requestVideoFrameCallback(tick)
         }
         id = video.requestVideoFrameCallback(tick)
 
         // If the browser blocks autoplay (e.g. iOS Low Power Mode), the video freezes on its first frame,
-        // so show the text sharp rather than leave it hazy forever
-        video.play().catch(() => setOpen(1))
+        // so show both texts in full rather than leave them hazy and empty forever
+        video.play().catch(() => { setOpen(1); showUpTo(letters.length) })
 
-        return () => video.cancelVideoFrameCallback(id)
-    }, [])
-
-        useEffect(() => {
-        const track = trackRef.current
-        if (!track) return
-
-        let raf = 0
-        const update = () => {
-            raf = 0
-            const { top, height } = track.getBoundingClientRect()
-            const p = Math.min(Math.max(-top / (height - innerHeight), 0), 1)  // 0 = top of the section, 1 = end of the pinned part
-            const eased = p * p * (3 - 2 * p)
-            wallRef.current?.setAttribute('transform', `translate(${-900 * (1 - eased)} 0)`)  // starts 900px left, behind the curtain
+        return () => {
+            cancelled = true
+            video.cancelVideoFrameCallback(id)
+            cancelAnimationFrame(raf)
         }
-        const onScroll = () => { raf ||= requestAnimationFrame(update) }
-
-        update()
-        addEventListener('scroll', onScroll, { passive: true })
-        return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
     }, [])
 
 
     return (
-        <section className="relative isolate flex min-h-svh items-center justify-center overflow-hidden bg-slate-950 px-6 py-24 text-center text-white">
+        <section className="relative isolate flex h-svh items-center justify-center overflow-hidden bg-slate-950 px-6 py-24 text-center text-white">
             {/* decorative only, and hidden for people who prefer reduced motion */}
             <video
                 ref={videoRef}
                 aria-hidden="true"
                 autoPlay
                 muted
-                loop
                 playsInline
                 preload="metadata"
                 className="absolute inset-0 -z-20 size-full object-cover motion-reduce:hidden"
@@ -145,27 +249,38 @@ export function Hero() {
                 
                 <clipPath id="hero-wall"><polygon points={WALL} /></clipPath>
                 <g clipPath="url(#hero-wall)">
-                    {/* start just right of the curtain's last fold, at the same slant as "iris"; the scroll effect slides the text along that slant */}
+                    {/* start just right of the curtain's last fold, at the same slant as "iris"; the dot and letters share this slant */}
                     <g transform={`translate(2960 600) skewY(${TEXT_TILT})`}>
-                        {/* SVG text never wraps, so each line is its own tspan: x="0" returns to the left edge, dy moves down one line */}
-                        <text ref={wallRef} fontSize="140" className="fill-white/85 font-gothic tracking-tight">
-                            <tspan x="0">They say</tspan>
-                            <tspan x="0" dy="1em">the eyes</tspan>
-                            <tspan x="0" dy="1em">are a</tspan>
-                            <tspan x="0" dy="1em">window</tspan>
-                            <tspan x="0" dy="1em">to the</tspan>
-                            <tspan x="0" dy="1em">soul.</tspan>
-                            <tspan x="0" dy="1.9em" fontSize="100">We may have</tspan>
-                            <tspan x="0" dy="1.2em" fontSize="100">taken that</tspan>
-                            <tspan x="0" dy="1.2em" fontSize="100">literally.</tspan>
+                        {/* one tspan per letter, all transparent until typed; whitespace-pre keeps the spaces as letters, so indexes line up */}
+                        <text ref={wallRef} fontSize="140" className="fill-white/85 font-gothic tracking-tight whitespace-pre">
+                            {WALL_LINES.map((line, l) => (
+                                <tspan key={l} x="0" dy={line.dy} fontSize={line.size}>
+                                    {[...line.text].map((ch, c) => (
+                                        <tspan key={c} style={{ fillOpacity: 0 }} className="transition-[fill-opacity] duration-100">{ch}</tspan>
+                                    ))}
+                                </tspan>
+                            ))}
                         </text>
+
+                        {/* the gaze dot: a point, and a ring that fills while it dwells (starts at the top, hence rotate) */}
+                        <g ref={dotRef} style={{ opacity: 0 }}>
+                            <circle r="12" className="fill-white" />
+                            <circle
+                                ref={ringRef}
+                                r="40"
+                                transform="rotate(-90)"
+                                pathLength="1"
+                                strokeDasharray="1"
+                                strokeDashoffset="1"
+                                strokeWidth="6"
+                                className="fill-none stroke-white/80"
+                            />
+                        </g>
                     </g>
                 </g>
 
                 {/*<polygon points={WALL} fill="none" stroke="red" strokeWidth="8" /> */}
             </svg>
-
-        
         </section>
     )
 }

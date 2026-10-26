@@ -3,16 +3,17 @@
 // Goal: Top bar on every informative page: logo/name on the left, page links, "Try the demo" button.
 
 // Planned:
-// - Highlight the current page (NavLink sets .active)
+// - Highlight the section in view (IntersectionObserver on the section ids)
 // - Collapse into a menu button on narrow screens
 
-import { Link, NavLink } from 'react-router'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 
+// Sections of Home, not separate pages. Plain <a> so the browser scrolls to the id (React Router's Link doesn't)
 const LINKS = [
-    { to: '/how-it-works', label: 'How it works' },
-    { to: '/about', label: 'About' },
-    { to: '/privacy', label: 'Privacy' },
+    { to: '/#how-it-works', label: 'How it works' },
+    { to: '/#about', label: 'About' },
+    { to: '/#privacy', label: 'Privacy' },
 ]
 
 export function Navbar() {
@@ -32,13 +33,9 @@ export function Navbar() {
                 className="text-m absolute top-1/2 left-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-6 font-medium text-white md:flex"
             >
                 {LINKS.map(l => (
-                    <NavLink
-                        key={l.to}
-                        to={l.to}
-                        className={({ isActive }) => isActive ? 'underline underline-offset-4' : 'hover:text-white/70'}
-                    >
+                    <a key={l.to} href={l.to} className="hover:text-white/70">
                         {l.label}
-                    </NavLink>
+                    </a>
                 ))}
             </nav>
         </div>

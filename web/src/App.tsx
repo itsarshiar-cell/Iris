@@ -6,9 +6,6 @@ import { Navigate, Route, Routes } from 'react-router'
 import './App.css'
 import { Layout } from './site/Layout.tsx'
 import { Home } from './pages/Home.tsx'
-import { HowItWorks } from './pages/HowItWorks.tsx'
-import { About } from './pages/About.tsx'
-import { Privacy } from './pages/Privacy.tsx'
 import { Setup } from './pages/Setup.tsx'
 import { Demo } from './pages/Demo.tsx'
 import { GazeDebug } from './ui/GazeDebug.tsx'
@@ -21,9 +18,6 @@ export default function App() {
         <Routes>
             <Route element={<Layout />}>
                 <Route index element={<Home />} />
-                <Route path="how-it-works" element={<HowItWorks />} />
-                <Route path="about" element={<About />} />
-                <Route path="privacy" element={<Privacy />} />
             </Route>
             <Route path="setup" element={<Setup />} />
 

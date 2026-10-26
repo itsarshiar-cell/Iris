@@ -1,4 +1,9 @@
+// About.tsx
+
+// Goal: The "About" section of Home (#about).
+
+import { Section } from '../site/Section.tsx'
 
 export function About() {
-    return <h1>About</h1>
+    return <Section id="about" title="About">{null}</Section>
 }
