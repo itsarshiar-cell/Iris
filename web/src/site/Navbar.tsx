@@ -19,7 +19,7 @@ export function Navbar() {
     return (
         <div className="fixed inset-x-0 top-0 z-50 w-full bg-linear-to-b from-black to-transparent px-4 py-6 text-white">
             <div className="mx-auto flex max-w-6xl items-center justify-between sm:px-6 lg:px-8">
-                <Link to="/" className="font-serif text-3xl tracking-tight text-white italic">
+                <Link to="/" className="font-catamaron text-3xl tracking-tight text-white">
                     Iris
                 </Link>
                 <Button>

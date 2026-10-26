@@ -20,14 +20,14 @@ const PANE = [
 ].join(' ')
 
 // Wall and jackets right of the curtain, from near the ceiling to near the floor, same pixel space.
-// The left edge is one straight line along the curtain's last bright fold, which runs from about (2920, 0) to
-// (2860, 1800): nearly vertical, like the column "iris" runs in. The top and bottom run parallel to the coat rail,
-// which rises about 9° to the right (perspective).
+// Each edge is parallel to the matching edge of PANE, so the wall reads as the same wall in perspective:
+// top rises 80px per 460px, left leans right 50px per 1290px, right 5px per 1355px, bottom rises 15px per 415px.
+// The left edge starts against the curtain's last fold.
 const WALL = [
-    '2925,155', // top-left:     x = just right of the last fold, y = top edge at the left
+    '2835,185', // top-left:     x = against the last fold, y = on the pane's top-edge slope from the top-right corner
     '3640,45', // top-right:    x = right edge, kept in from the frame so wide screens' cropping doesn't cut it, y = top edge at the right
-    '3640,1910', // bottom-right: x = right edge, y = bottom edge at the right (near the floor)
-    '2865,2030', // bottom-left:  x = just right of the last fold lower down, y = bottom edge at the left (~130px above the video's bottom)
+    '3647,2003', // bottom-right: x = on the pane's right-edge slope, y = on the pane's bottom-edge slope from the bottom-left
+    '2907,2030', // bottom-left:  x = on the pane's left-edge slope from the top-left, y = bottom edge at the left (~130px above the video's bottom)
 ].join(' ')
 // How much the window and wall text slant (skewY, degrees), shared so the two stay parallel
 const TEXT_TILT = -6
@@ -137,7 +137,7 @@ export function Hero() {
                         textLength="1500"
                         lengthAdjust="spacingAndGlyphs"
                         fontSize="520"
-                        className="fill-white font-serif italic"
+                        className="fill-white font-gothic tracking-tight"
                     >
                         iris
                     </text>
@@ -148,7 +148,7 @@ export function Hero() {
                     {/* start just right of the curtain's last fold, at the same slant as "iris"; the scroll effect slides the text along that slant */}
                     <g transform={`translate(2960 600) skewY(${TEXT_TILT})`}>
                         {/* SVG text never wraps, so each line is its own tspan: x="0" returns to the left edge, dy moves down one line */}
-                        <text ref={wallRef} fontSize="140" className="fill-white/85 font-serif italic">
+                        <text ref={wallRef} fontSize="140" className="fill-white/85 font-gothic tracking-tight">
                             <tspan x="0">They say</tspan>
                             <tspan x="0" dy="1em">the eyes</tspan>
                             <tspan x="0" dy="1em">are a</tspan>
