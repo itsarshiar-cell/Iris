@@ -3,7 +3,7 @@
 // Goal: Bottom of every informative page.
 
 import { Link } from 'react-router'
-import { LINKS } from './Navbar.tsx'
+import { LINKS } from './links.ts'
 
 const REPO = 'https://github.com/itsarshiar-cell/Iris'
 

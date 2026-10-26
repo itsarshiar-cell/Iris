@@ -1,3 +1,6 @@
+/* App.css: styles for the demo (/demo) and calibration (/calibrate). The informative pages' styles live in site/site.css.
+   The How it works section reuses the composer, keyboard and .gaze-dot classes (resized in site.css). */
+
 .app {
   height: 100%;
   display: flex;
@@ -6,45 +9,90 @@
   user-select: none;
 }
 
-/* ---- chat ---- */
+/* ---- top bar ---- */
 
-.chat-header {
+/* everything above the keyboard is a centered 60rem column, like the navbar and About's grid */
+.demo-bar {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  padding: 14px 24px 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1.25rem max(1.5rem, calc(50% - 30rem));
+}
 
-  strong {
-    font-size: 15px;
-  }
-  span {
-    font-size: 12px;
-    color: var(--text-muted);
+/* the navbar's wordmark: Catamaran, text-3xl, tracking-tight */
+.demo-logo {
+  font-size: 1.875rem;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+/* same as the How it works heading: small, light, spaced capitals */
+.demo-status {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 0.8rem;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.demo-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* gaze targets, so big for a top-bar button: 48px tall, pill shaped */
+.demo-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--bubble-them);
+  font-size: 15px;
+  font-weight: 500;
+
+  svg {
+    width: 18px;
+    height: 18px;
+    color: var(--brand);
   }
 }
+
+/* ---- chat ---- */
 
 .messages {
   flex: 1;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px max(16px, 12%);
+  gap: 10px;
+  padding: 12px max(1.5rem, calc(50% - 30rem));
 }
 
 .bubble {
-  max-width: 60%;
-  padding: 8px 14px;
-  border-radius: 18px;
-  font-size: 14px;
+  max-width: 70%;
+  padding: 10px 18px;
+  border-radius: 1.25rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
 
   &.them {
     align-self: flex-start;
     background: var(--bubble-them);
+    border-bottom-left-radius: 6px;
   }
   &.me {
     align-self: flex-end;
     background: var(--brand);
     color: #fff;
+    border-bottom-right-radius: 6px;
   }
 }
 
@@ -52,27 +100,18 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px max(16px, 12%) 14px;
-}
-
-.composer-plus {
-  width: 28px;
-  height: 28px;
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 2;
-  stroke-linecap: round;
+  padding: 10px max(1.5rem, calc(50% - 30rem)) 16px;
 }
 
 .composer-field {
   flex: 1;
   display: flex;
   align-items: center;
-  min-height: 40px;
-  padding: 4px 4px 4px 16px;
-  border-radius: 20px;
+  min-height: 48px;
+  padding: 4px 4px 4px 18px;
+  border-radius: 24px;
   background: var(--bubble-them);
-  font-size: 15px;
+  font-size: 1.1rem;
 }
 
 .composer-text {
@@ -87,7 +126,7 @@
   height: 1.15em;
   margin-left: 1px;
   vertical-align: text-bottom;
-  background: var(--text);
+  background: var(--brand);
   animation: caret 1s steps(1) infinite;
 }
 
@@ -98,8 +137,9 @@
 }
 
 .send {
-  width: 36px;
-  height: 36px;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -118,19 +158,31 @@
 
 /* ---- keyboard ---- */
 
-/* Big on purpose: webcam gaze is only accurate to roughly 100–200 px */
+/* Big on purpose: webcam gaze is only accurate to roughly 100–200 px.
+   A soft rounded panel like About's square (same background and radius), white keys on top.
+   Lighter action keys than the old --key-action, so they don't look heavy on the light panel. */
 .keyboard-area {
+  --key-action: #dcdfe5;
+
   height: 55svh;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 6px 8px 10px;
-  background: var(--kb-bg);
+  padding: 10px;
+  border-radius: 1rem;
+  background: var(--bubble-them);
+}
+
+/* in the demo only (How it works' scene sizes its own): a slight gap from the screen edges.
+   Small on purpose, since every pixel of margin comes out of the keys. Recalibrate after changing it: the rows move */
+.app > .keyboard-area {
+  margin: 0 clamp(12px, 2.5vw, 40px) clamp(12px, 2vh, 20px);
 }
 
 .suggestions {
   height: 12%;
   display: flex;
+  gap: 8px;
 }
 
 .suggestion {
@@ -141,11 +193,12 @@
   padding: 0 6px;
   text-align: center;
   line-height: 1.2;
-  border-radius: 8px;
-  font-size: 15px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 1.1rem;
 
-  & + & {
-    border-left: 1px solid rgba(0, 0, 0, 0.1);
+  &:empty {
+    background: transparent;
   }
 }
 
@@ -166,10 +219,13 @@
   flex-basis: 0;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--key);
   box-shadow: var(--key-shadow);
-  font-size: 22px;
+  color: var(--text);
+  font-size: 24px;
+  letter-spacing: -0.02em;  /* the site's headings are set slightly tight */
+  transition: background-color 0.15s;
 
   &.action {
     background: var(--key-action);
@@ -206,12 +262,17 @@
 [data-state='pressed'] {
   background: var(--brand) !important;
   color: #fff;
+
+  svg {
+    color: #fff;
+  }
 }
 
 .app.paused [data-gaze]:not([data-gaze='pause']) {
   opacity: 0.4;
 }
 
+/* the How it works scene's dot (site.css moves and animates it there) */
 .gaze-dot {
   position: fixed;
   left: -9px;
@@ -224,4 +285,146 @@
   pointer-events: none;
   opacity: 0;
   z-index: 10;
+}
+
+/* the demo's pointer (GazeDot.tsx): a dot, and a ring that fills while it dwells, like the hero's.
+   GazeDot moves it with transform; left/top center it on the point. */
+.gaze-cursor {
+  position: fixed;
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 10;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+
+.gaze-cursor-track {
+  fill: none;
+  stroke: var(--dwell-fill);
+  stroke-width: 3;
+}
+
+.gaze-cursor-ring {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 3;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p, 0));
+}
+
+.gaze-cursor-point {
+  fill: var(--brand);
+}
+
+/* ---- calibration ---- */
+
+.calibration {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  user-select: none;
+}
+
+/* the countdown screen, laid out like a How it works slide */
+.calibration-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0 1.5rem;
+  text-align: center;
+
+  h1 {
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    max-width: 34rem;
+    font-size: 1.2rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+}
+
+.calibration-heading {
+  font-size: 0.8rem;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.calibration-count {
+  margin-top: 1rem;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+/* left/top are set inline (the dot's position); translate centers the 60px box on it.
+   The transition makes the dot glide to the next position during the settle time, which the eyes follow more easily than a jump */
+.calibration-target {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  translate: -50% -50%;
+  transition: left 0.35s ease-in-out, top 0.35s ease-in-out;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.calibration-track {
+  fill: none;
+  stroke: var(--dwell-fill);
+  stroke-width: 4;
+}
+
+/* CalibrationScreen sets stroke-dashoffset every frame: 1 = empty, 0 = full */
+.calibration-ring {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.calibration-point {
+  fill: var(--brand);
+}
+
+/* how many dots are done, as a thin bar along the bottom (like the How it works pips) */
+.calibration-progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: var(--kb-bg);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--brand);
+    transition: width 0.3s;
+  }
 }

@@ -1,15 +1,20 @@
+// Demo.tsx
+
+// Goal: "/demo". The conversation demo: top bar, chat bubbles, composer, keyboard, suggestions, all selected by dwell.
+// Keep this file to wiring: each feature lives in its own component. Styles: App.css.
+
 import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { Eye, MousePointer2, ScanEye } from 'lucide-react'
 import '../App.css'
 import { Keyboard } from '../ui/Keyboard.tsx'
 import { SuggestionBar } from '../ui/SuggestionBar.tsx'
 import { GazeDot } from '../ui/GazeDot.tsx'
 import { gazeTarget, useDwell } from '../input/confirm'
 import { suggest } from '../input/suggest'
-import { useSettings } from '../settings'
+import { updateSettings, useSettings } from '../settings'
 import type { Message } from '../conversation'
 import { useGaze } from '../gaze/gazeContext'
-import { Navigate } from 'react-router'
-
 
 const now = Date.now()
 const START: Message[] = [
@@ -17,7 +22,6 @@ const START: Message[] = [
     { from: 'me', text: 'Absolutely. Does 10 work?', at: now },
     { from: 'them', text: 'Recording Response...', at: now },
 ]
-
 
 export function Demo() {
     const [messages, setMessages] = useState(START)
@@ -27,17 +31,21 @@ export function Demo() {
     const [paused, setPaused] = useState(false)
     const sugs = suggest(text, messages.map(m => m.text))
     const { dwellMs, inputMode } = useSettings()
+    const navigate = useNavigate()
 
     // shift turns itself on at the start of a sentence and off after one letter
     const write = (next: string) => { setText(next); setShift(next === '' || /[.?!] $/.test(next)) }
     const send = () => {
         if (!text.trim()) return
-        setMessages(m => [...m, { from: 'me', text: text.trim(), at:Date.now() }])
+        setMessages(m => [...m, { from: 'me', text: text.trim(), at: Date.now() }])
         write('')
     }
 
     const select = (id: string) => {
         if (id === 'pause') return setPaused(p => !p)
+        if (id === 'recalibrate') return navigate('/calibrate')
+        // switching to gaze without a calibration lands on /calibrate (the redirect below)
+        if (id === 'mode') return updateSettings({ inputMode: inputMode === 'gaze' ? 'mouse' : 'gaze' })
         if (id === 'shift') return setShift(s => !s)
         if (id === 'layer') return setSymbols(s => !s)
         if (id === 'delete') return write(text.slice(0, -1))
@@ -58,21 +66,33 @@ export function Demo() {
     const listRef = useRef<HTMLDivElement>(null)
     useEffect(() => { listRef.current!.scrollTop = listRef.current!.scrollHeight }, [messages])
 
+    // gaze mode needs a calibration before anything can be selected
     if (inputMode === 'gaze' && !model) return <Navigate to="/calibrate" replace />
 
+    const gaze = inputMode === 'gaze'
     return (
         <div className={paused ? 'app paused' : 'app'}>
-            <header className="chat-header">
-                <strong>Iris</strong>
-                <span>Demo</span>
+            <header className="demo-bar">
+                {/* for mouse users; same wordmark as the site's navbar */}
+                <Link to="/" className="demo-logo">iris</Link>
+                <span className="demo-status">{paused ? 'Paused' : gaze ? 'Eye control' : 'Mouse control'}</span>
+                <div className="demo-actions">
+                    <div className="demo-button" {...gazeTarget('mode', dwell)}>
+                        {gaze ? <MousePointer2 aria-hidden /> : <Eye aria-hidden />}
+                        {gaze ? 'Use mouse' : 'Use eyes'}
+                    </div>
+                    {gaze && (
+                        <div className="demo-button" {...gazeTarget('recalibrate', dwell)}>
+                            <ScanEye aria-hidden />
+                            Recalibrate
+                        </div>
+                    )}
+                </div>
             </header>
             <div ref={listRef} className="messages">
                 {messages.map((m, i) => <div key={i} className={`bubble ${m.from}`}>{m.text}</div>)}
             </div>
             <div className="composer">
-                <svg className="composer-plus" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
                 <div className="composer-field">
                     <span className="composer-text">{text}<span className="caret" /></span>
                     <div className="send" {...gazeTarget('send', dwell)}>
@@ -84,7 +104,7 @@ export function Demo() {
                 <SuggestionBar labels={sugs.map(s => s.label)} dwell={dwell} />
                 <Keyboard caps={shift} symbols={symbols} paused={paused} dwell={dwell} />
             </div>
-            <GazeDot pointRef={pointRef} />
+            <GazeDot pointRef={pointRef} progress={dwell.progress} />
         </div>
     )
 }

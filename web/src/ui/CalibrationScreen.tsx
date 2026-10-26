@@ -1,15 +1,21 @@
+// CalibrationScreen.tsx
 
+// Goal: "/calibrate". Show dots one at a time, record the eye features while the user looks
+// at each one, then fit the calibration model, save it and go to the demo.
+// Styles: the "calibration" section of App.css.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useGaze } from '../gaze/gazeContext'
-import { gazeFeatures, isBlinking, type EyeState } from '../gaze/features'
-import { TARGETS, fit, type Sample } from '../gaze/calibration'
+import { FEATURES, MIN_SPREAD, gazeFeatures, isBlinking, type EyeState } from '../gaze/features'
+import { TARGETS, fit, spread, type Sample } from '../gaze/calibration'
+import { saveModel } from '../gaze/storage'
 import { useSettings } from '../settings'
+import '../App.css'
 
 const COUNTDOWN_S = 3    // seconds of instructions before the first dot
-const SETTLE_MS = 700    // the eyes need time to land on a new dot; nothing is recorded during this
-const COLLECT_MS = 1000  // how long to record at each dot
+const SETTLE_MS = 650    // the eyes need time to land on a new dot; nothing is recorded during this
+const COLLECT_MS = 900   // how long to record at each dot
 const MIN_SAMPLES = 10   // fewer than this (face lost, blinking): show the same dot again
 
 export function CalibrationScreen() {
@@ -18,11 +24,12 @@ export function CalibrationScreen() {
     const navigate = useNavigate()
     const [count, setCount] = useState(COUNTDOWN_S) // seconds left before the dots start
     const [dot, setDot] = useState(-1)              // index into TARGETS; -1 = still counting down
+    const ringRef = useRef<SVGCircleElement>(null)  // the ring around the dot, filled while recording
 
     useEffect(() => {
         if (inputMode !== 'gaze') return
         const samples: Sample[] = []
-        let i = 0                                             
+        let i = 0                                             // current dot
         let dotStart = performance.now() + COUNTDOWN_S * 1000 // when the current dot appeared
         let got = 0                                           // samples recorded at the current dot
         let last: EyeState | null = null
@@ -34,6 +41,10 @@ export function CalibrationScreen() {
             } else {
                 setDot(i)
                 const t = now - dotStart
+                // fill the ring while recording; set directly on the element, since this runs every frame
+                const recorded = Math.min(Math.max((t - SETTLE_MS) / COLLECT_MS, 0), 1)
+                ringRef.current?.style.setProperty('stroke-dashoffset', String(1 - recorded))
+
                 const eye = eyeRef.current
                 // the camera gives ~30 frames/s but this loop runs ~60 times/s: record each camera frame once
                 if (t > SETTLE_MS && eye && eye !== last && !isBlinking(eye)) {
@@ -42,12 +53,16 @@ export function CalibrationScreen() {
                     got++
                 }
                 if (t > SETTLE_MS + COLLECT_MS) {
-                    console.log('dot', i, 'samples', got, 'eye', eyeRef.current) // TEMP: debugging calibration
                     if (got >= MIN_SAMPLES) i++ // enough samples: next dot; otherwise show this one again
                     got = 0
                     dotStart = now
                     if (i === TARGETS.length) {
-                        setModel(fit(samples))
+                        // head-pose features only count if the head actually moved during calibration (MIN_SPREAD in features.ts)
+                        const use = FEATURES.map(([name], f) => !(name in MIN_SPREAD) || spread(samples, f) >= MIN_SPREAD[name])
+                        console.info('Calibration features used:', FEATURES.filter((_, f) => use[f]).map(([name]) => name).join(', '))
+                        const model = fit(samples, use)
+                        setModel(model)   // use it now (GazeProvider starts predicting)
+                        saveModel(model)  // and remember it for the next visit
                         navigate('/demo', { replace: true })
                         return
                     }
@@ -64,18 +79,34 @@ export function CalibrationScreen() {
 
     const target = dot >= 0 ? TARGETS[dot] : null
     return (
-        <div style={{ position: 'fixed', inset: 0, background: 'var(--bg)' }}>
+        <div className="calibration">
             {target ? (
-                <div style={{
-                    position: 'absolute', left: `${target.x * 100}%`, top: `${target.y * 100}%`,
-                    width: 28, height: 28, borderRadius: '50%', transform: 'translate(-50%, -50%)',
-                    background: 'var(--accent)', boxShadow: '0 0 0 8px var(--dwell-fill)',
-                }} />
+                <>
+                    {/* glides from dot to dot (CSS transition on left/top), so the eyes can follow it */}
+                    <div className="calibration-target" style={{ left: `${target.x * 100}%`, top: `${target.y * 100}%` }}>
+                        <svg viewBox="-30 -30 60 60" aria-hidden="true">
+                            <circle r="24" className="calibration-track" />
+                            {/* pathLength 1: the dash offset runs 1 (empty) .. 0 (full); rotate so it fills from the top */}
+                            <circle ref={ringRef} r="24" pathLength="1" transform="rotate(-90)" className="calibration-ring" />
+                            <circle r="6" className="calibration-point" />
+                        </svg>
+                    </div>
+                    <div className="calibration-progress" aria-label={`Dot ${dot + 1} of ${TARGETS.length}`}>
+                        <span style={{ width: `${(dot / TARGETS.length) * 100}%` }} />
+                    </div>
+                </>
             ) : (
-                <p style={{ position: 'absolute', top: '45%', width: '100%', textAlign: 'center', fontSize: 22 }}>
-                    Keep your head still and look at each dot until it moves.<br />
-                    Starting in {count}…
-                </p>
+                <div className="calibration-intro">
+                    <span className="calibration-heading">Calibration</span>
+                    <h1>Follow the dot with your eyes</h1>
+                    {/* natural head movement on purpose: it lets calibration learn how head movement shifts the gaze */}
+                    <p>
+                        Look at the center of each dot the way you naturally would.
+                        You don't need to hold your head still.
+                        The ring fills while it learns, then the dot moves on. It takes under a minute.
+                    </p>
+                    <span className="calibration-count">{count}</span>
+                </div>
             )}
         </div>
     )

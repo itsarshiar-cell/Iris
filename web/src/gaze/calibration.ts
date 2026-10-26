@@ -4,9 +4,19 @@
 
 // Where the calibration dots appear, as fractions of screen width/height (4x4 grid).
 // const POS = [0.1, 0.37, 0.63, 0.9]
-const XS = [0.05, 0.27, 0.5, 0.73, 0.95]          // 5 columns, closer to the edges (the keyboard is full width)
-const YS = [0.1, 0.35, 0.55, 0.68, 0.8, 0.92]     // 6 rows, 4 of them in the lower half
-export const TARGETS = YS.flatMap(y => XS.map(x => ({ x, y })))   // 30 dots
+// const XS = [0.05, 0.27, 0.5, 0.73, 0.95]          // 5 columns, closer to the edges (the keyboard is full width)
+// const YS = [0.1, 0.35, 0.55, 0.68, 0.8, 0.92]     // 6 rows, 4 of them in the lower half
+// export const TARGETS = YS.flatMap(y => XS.map(x => ({ x, y })))   // 30 dots
+
+const TOP_ROWS = [0.12, 0.38]                    // messages; composer + send button
+const KEY_ROWS = [0.48, 0.58, 0.70, 0.81, 0.93]  // suggestion bar + the 4 key rows (measured on /demo)
+const SPARSE_COLS = [0.1, 0.5, 0.9]
+const DENSE_COLS = [0.05, 0.27, 0.5, 0.73, 0.95] // the keyboard spans the full width
+
+const grid = (ys: number[], xs: number[]) => ys.flatMap(y => xs.map(x => ({ x, y })))
+export const TARGETS = [...grid(TOP_ROWS, SPARSE_COLS), ...grid(KEY_ROWS, DENSE_COLS)] // 6 + 25 = 31 dots
+
+
 
 // One frame of data: the features we saw, and the pixel the user was looking at.
 export type Sample = { f: number[]; x: number; y: number }
@@ -16,7 +26,8 @@ export type Model = { wx: number[]; wy: number[] }
 
 // Ridge regression: find weights w so that (features · w) ≈ target pixel.
 // Solves (FᵀF + λI) w = Fᵀt. λ (lambda) keeps weights small so the fit doesn't go wild.
-export function fit(samples: Sample[], lambda = 1e-3): Model {
+// use[i] = false leaves feature i out (its weight is 0), e.g. head pose when the head didn't move.
+export function fit(samples: Sample[], use?: boolean[], lambda = 1e-3): Model {
     const n = samples[0].f.length
     const A = Array.from({ length: n }, () => new Array(n).fill(0)) // FᵀF
     const bx = new Array(n).fill(0), by = new Array(n).fill(0)      // Fᵀx, Fᵀy
@@ -28,7 +39,21 @@ export function fit(samples: Sample[], lambda = 1e-3): Model {
         }
     }
     for (let i = 1; i < n; i++) A[i][i] += lambda // skip i = 0, the constant 1 (offset shouldn't be penalized)
+    // a left-out feature: replace its equation with "w[i] = 0" and remove it from the others
+    for (let i = 0; i < n; i++) {
+        if (use?.[i] !== false) continue
+        for (let j = 0; j < n; j++) { A[i][j] = 0; A[j][i] = 0 }
+        A[i][i] = 1
+        bx[i] = 0
+        by[i] = 0
+    }
     return { wx: solve(A, bx), wy: solve(A, by) }
+}
+
+// Standard deviation of feature i over all samples: how much it varied during calibration.
+export function spread(samples: Sample[], i: number) {
+    const mean = samples.reduce((sum, s) => sum + s.f[i], 0) / samples.length
+    return Math.sqrt(samples.reduce((sum, s) => sum + (s.f[i] - mean) ** 2, 0) / samples.length)
 }
 
 // Apply the model to a new frame's features -> screen pixel.

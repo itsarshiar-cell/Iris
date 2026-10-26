@@ -111,31 +111,45 @@ Order changed: 1.1/1.2 → 1.5 → 1.3 → 1.4 → 1.6, so gaze is visible as ea
 - [ ] Check `BLINK_THRESHOLD` (0.4) on real faces
 
 ### 1.4 Smoothing (`filter.ts`)
-- [ ] One Euro filter for x and y, with tuning settings
+- [x] One Euro filter for x and y, with tuning settings (`MIN_CUTOFF`, `BETA` in `filter.ts`)
 - [ ] Reset when the face is lost or after a big jump
+- [x] Blinks: the point rewinds to just before the blink and holds briefly after (`BLINK_REWIND_MS`, `BLINK_HOLD_MS` in `GazeProvider.tsx`)
 
 > ⚖️ **Decide:** Tuning values, found by testing (steady but laggy vs. responsive but jittery).
 
 ### 1.5 Basic calibration
-- [ ] `/calibrate` page (`ui/CalibrationScreen.tsx`) inside the `GazeProvider` route
-- [ ] 3-second countdown with instructions, then starts by itself (gaze can't select a button before calibration)
-- [ ] 16 dots (the existing 4×4 `TARGETS`), one at a time; per dot: wait for the eyes to settle, record ~1 s of samples (skipping blinks), repeat the dot if too few samples
-- [ ] `fit()` → `setModel` → go to `/demo`
-- [ ] In gaze mode with no model, `/demo` sends the user to `/calibrate`
-- [ ] Calibration lives in memory only (redo after a page reload) until the post-MVP work
-- [ ] Redo from the demo: through the settings panel's "recalibrate" (8.2); until then, go to `/calibrate`
+- [x] `/calibrate` page (`ui/CalibrationScreen.tsx`) inside the `GazeProvider` route
+- [x] 3-second countdown with instructions, then starts by itself (gaze can't select a button before calibration)
+- [x] 31 dots, most of them on the keyboard rows (`TARGETS` in `calibration.ts`); per dot: settle, record, repeat if too few samples
+- [x] `fit()` → `setModel` → go to `/demo`
+- [x] In gaze mode with no model, `/demo` sends the user to `/calibrate`
+- [x] Redo from the demo: "Recalibrate" gaze button in the demo's top bar
+- [x] Restyled to match the site (ring fills while recording, dot glides, progress bar)
+- [ ] Measure the real keyboard row positions and update `KEY_ROWS` (currently estimates)
 
 Decided: 16 dots; auto countdown; its own page `/calibrate`; `/demo` redirects there when uncalibrated in gaze mode.
 
 ### 1.7 Save the calibration (moved into the MVP)
-- [ ] `gaze/storage.ts`: `saveModel()` / `loadModel()` in localStorage, like settings
-- [ ] Store alongside the model: feature names and window size; `loadModel` returns null if either changed
-- [ ] `GazeProvider` starts with the saved model; `CalibrationScreen` saves after `fit()`
-- [ ] New browser / cleared storage / different window size → calibrate again
+- [x] `gaze/storage.ts`: `saveModel()` / `loadModel()` in localStorage, like settings
+- [x] Store alongside the model: feature names and window size; `loadModel` returns null if either changed
+- [x] `GazeProvider` starts with the saved model; `CalibrationScreen` saves after `fit()`
+- [x] New browser / cleared storage / different window size → calibrate again
 
 Decided: calibration is saved per browser so users don't recalibrate on every visit (same idea as saved chats).
 
-> ⚖️ **Decide:** How a user chooses gaze vs. mouse the first time. Right now only the console can switch it. Options: a "Use my eyes / Use the mouse" choice before entering the demo (picked by whoever sets it up), or the settings panel (8.2) only.
+For now: a "Use eyes / Use mouse" gaze button in the demo's top bar switches modes (defaults to mouse).
+
+> ⚖️ **Decide:** Whether first-time visitors also get an explicit "eyes or mouse?" choice before the demo.
+
+### 1.8 Head-movement compensation (only if 1.4, 3 and 4 aren't enough)
+- [x] Turn on MediaPipe's facial transformation matrix in `faceTracker.ts`; pass it with each frame (`Frame.pose`)
+- [x] Extract head yaw / pitch / position (`hx`, `hy`) in `features.ts`; add them to `FEATURES`
+- [x] Calibration instructions: "look at the dots naturally; you don't need to keep your head still"
+- [x] Guard: a head feature is left out of the fit if it barely varied during calibration (`MIN_SPREAD` in `features.ts`, `fit(samples, use)`)
+- [x] `/debug` shows yaw / pitch / hx / hy
+- [ ] Test: does the dot stay on target when you turn or shift your head after calibrating?
+
+> ⚖️ **Decide (after testing):** Natural head movement alone, or also a few dots where the user is asked to turn their head slightly? The console prints which features calibration used; if the head features keep getting left out, natural movement is too small.
 
 ### 1.6 Tune the keyboard for real gaze
 - [ ] Retune key sizes, `MAX_GAP`, `STICK`, default dwell time, row spacing (vertical accuracy is worst)

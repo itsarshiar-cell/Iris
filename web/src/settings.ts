@@ -44,7 +44,7 @@ export function updateSettings(change: Partial<Settings>) {
     current = { ...current, ...change }
     try { 
         localStorage.setItem(KEY, JSON.stringify(current)) 
-    } catch {}
+    } catch {/*empty on purpose */}
     listeners.forEach(l => l())
 }
 

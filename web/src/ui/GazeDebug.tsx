@@ -6,7 +6,7 @@ import { startFaceTracker } from '../gaze/faceTracker'
 const SCALE = 600 // pixels per unit of ex/ey in the joystick box; tune it
 const LY_SCALE = 90 // ly is roughly -1..1
 
-const ZERO: EyeState = { ex: 0, ey: 0, eyc: 0, ly: 0, open: 0, blink: 0 }
+const ZERO: EyeState = { ex: 0, ey: 0, eyc: 0, ly: 0, open: 0, blink: 0, yaw: 0, pitch: 0, hx: 0, hy: 0 }
 
 export function GazeDebug() {
     const videoRef = useRef<HTMLVideoElement>(null)
@@ -19,12 +19,12 @@ export function GazeDebug() {
         startFaceTracker(videoRef.current!, frame => {
             if (!frame) return setEye(null)
             drawEyes(canvasRef.current!, videoRef.current!, frame.lm)
-            setEye(eyeState(frame.lm, frame.bs))
+            setEye(eyeState(frame.lm, frame.bs, frame.pose))
         }, ac.signal).then(s => { if (ac.signal.aborted) s(); else stop = s }) // unmounted while starting: stop right away
         return () => { ac.abort(); stop?.() }
     }, [])
 
-    const { ex, ey, eyc, ly, open, blink } = eye ?? ZERO
+    const { ex, ey, eyc, ly, open, blink, yaw, pitch, hx, hy } = eye ?? ZERO
     return (
         <div style ={{ display: 'flex', gap: 16 }}>
             {/* mirror video and canvas together so it feels like a mirror */}
@@ -48,6 +48,10 @@ export function GazeDebug() {
                     `ly    = ${ly.toFixed(4)}`,
                     `open  = ${open.toFixed(4)}`,
                     `blink = ${blink.toFixed(4)}`,
+                    `yaw   = ${yaw.toFixed(4)}`,
+                    `pitch = ${pitch.toFixed(4)}`,
+                    `hx    = ${hx.toFixed(4)}`,
+                    `hy    = ${hy.toFixed(4)}`,
                 ].join('\n')}</pre>
             </div>
         </div>

@@ -8,6 +8,11 @@ import { predict, type Model } from './calibration'
 import { GazeContext } from './gazeContext'
 import { useMousePoint, type Point } from '../input/confirm'
 import { useSettings } from '../settings'
+import { createPointFilter } from './filter'
+import { loadModel } from './storage'
+
+const BLINK_REWIND_MS = 150
+const BLINK_HOLD_MS = 100
 
 export function GazeProvider() {
     const {inputMode} = useSettings()
@@ -16,8 +21,8 @@ export function GazeProvider() {
     const gazeRef = useRef<Point | null>(null)
     const blinkRef = useRef(false)
     const eyeRef = useRef<EyeState | null>(null)
-    const [model, setModel] = useState<Model | null>(null)
-
+    const [model, setModel] = useState<Model | null>(loadModel) 
+    
     // the frame loop below runs for as long as the camera is on; it reads the model through
     // a ref so that calibrating doesn't restart the camera
     const modelRef = useRef(model)
@@ -28,16 +33,34 @@ export function GazeProvider() {
         if (inputMode !== 'gaze') return
         const ac = new AbortController()
         let stop: (() => void) | undefined
+        const history: { t: number; p: Point }[] = [] 
+        let holdUntil = 0   
+        const smooth = createPointFilter()                           
         startFaceTracker(videoRef.current!, frame => {
             if (!frame) { eyeRef.current = null; gazeRef.current = null; return } // no face
-            const eye = eyeState(frame.lm, frame.bs)
+            const now = performance.now()
+            const eye = eyeState(frame.lm, frame.bs, frame.pose)
             eyeRef.current = eye
             blinkRef.current = isBlinking(eye)
-            if (blinkRef.current) return // keep the last point while the eyes are closed
+
+            if (blinkRef.current) {
+                if (now >= holdUntil) {
+                    const before = history.find(h => h.t >= now - BLINK_REWIND_MS)
+                    if (before) gazeRef.current = before.p
+                }
+                holdUntil = now + BLINK_HOLD_MS 
+                return
+            }
+            if (now < holdUntil) return 
+
             const m = modelRef.current
-            gazeRef.current = m ? predict(m, gazeFeatures(eye)) : null
+            if (!m) { gazeRef.current = null; return }
+            const p = smooth(predict(m, gazeFeatures(eye)), now)
+            gazeRef.current = p
+            history.push({ t: now, p })
+            while (history[0].t < now - 500) history.shift() 
         }, ac.signal)
-            .then(s => { if (ac.signal.aborted) s(); else stop = s }) // left the page while starting: stop now
+            .then(s => { if (ac.signal.aborted) s(); else stop = s }) 
             .catch(err => console.error('Face tracker failed to start:', err)) // shown on screen in 8.4
         return () => { ac.abort(); stop?.(); gazeRef.current = null; eyeRef.current = null }
     }, [inputMode])
