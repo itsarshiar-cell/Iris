@@ -23,13 +23,14 @@ const QUESTIONS = [
 
 export function Privacy() {
     return (
-        <Section id="privacy" title="Privacy">
+        <Section id="privacy">
+            <h3 className="text-5xl mb-6">Privacy</h3>
             <div className="privacy-list">
                 {/* native dropdowns: the browser handles open/close and keyboard; the shared name keeps one open at a time */}
                 {QUESTIONS.map(({ q, a }) => (
                     <details key={q} name="privacy">
                         <summary>{q}</summary>
-                        <p>{a}</p>
+                        <p className="font-catamaran text-lg">{a}</p>
                     </details>
                 ))}
             </div>

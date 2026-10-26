@@ -8,6 +8,7 @@
 
 import { useEffect, useRef } from 'react'
 import { buildKeys, ease, typeWithGaze } from './gazeTyping.ts'
+import { VideoSource } from './VideoSource.tsx'
 
 // Corners of the right window pane's glass, in hero.mp4's pixel space (3834x2160, origin top-left).
 // Each pair is "x,y"; the polygon connects them in this order and closes back to the first.
@@ -144,6 +145,7 @@ export function Hero() {
                 <source src="/hero.mp4" type="video/mp4" />
             </video>
             <div aria-hidden="true" className="absolute inset-0 -z-10 bg-slate-950/10" />
+            <VideoSource>Source: 8Percent Media</VideoSource>
 
             <svg 
                 aria-hidden="true"

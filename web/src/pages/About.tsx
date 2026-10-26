@@ -13,14 +13,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Section } from '../site/Section.tsx'
 import { buildKeys, typeWithGaze } from '../site/gazeTyping.ts'
+import { VideoSource } from '../site/VideoSource.tsx'
 
 // One per scroll stage. The title is typed by the gaze dot whenever it differs from the last stage's;
 // the text cross-fades in the same spot under it once the title is done.
 const STAGES = [
-    { title: 'Our journey started with a question.', text: 'For many people living with ALS, the eyes keep moving long after speech and hand control fade. Iris is built around that fact.', font: 'font-gothic' },
-    { title: 'What is iris?', text: 'Iris is an eye-gaze communication tool designed to help people with ALS say what they mean, faster.', font: 'font-gothic' },
-    { title: 'How it helps', text: 'You look at what you want to select, confirm with whatever signal your body can still give reliably, and Iris predicts your next word or phrase so you spend less time spelling and more time talking.', font: 'font-gothic' },
-    { title: 'Why it matters', text: 'Our ability to communicate is fundamentally the backbone of who we are.', font: 'font-gothic' },
+    { title: 'Our journey started with a question.', text: 'For many people living with ALS, the eyes keep moving long after speech and hand control fade. Iris is built around that fact.' },
+    { title: 'What is iris?', text: 'Iris is an eye-gaze communication tool designed to help people with ALS say what they mean, faster.' },
+    { title: 'How it helps', text: 'You look at what you want to select, confirm with whatever signal your body can still give reliably, and Iris predicts your next word or phrase so you spend less time spelling and more time talking.' },
+    { title: 'Why it matters', text: 'Our ability to communicate is fundamentally the backbone of who we are.' },
 ]
 
 // Start typing once the section's top is this far up the screen (share of its height)
@@ -110,7 +111,7 @@ export function About() {
                     <div className="about-grid">
                         <div className="about-square">
                             {/* one span per letter, all transparent until typed; screen readers get the whole title from aria-label */}
-                            <h1 ref={headingRef} aria-label={title} className="about-title font-catamaran text-5xl tracking-tight m-4">
+                            <h1 ref={headingRef} aria-label={title} className="about-title">
                                 <span key={title}>
                                     {[...title].map((ch, i) => <span key={i} aria-hidden className="about-letter">{ch}</span>)}
                                 </span>
@@ -133,15 +134,18 @@ export function About() {
                                 </svg>
                             </h1>
 
-                            <div className="about-stages m-4">
+                            <div className="about-stages">
                                 {STAGES.map((s, i) => (
-                                    <p key={i} className={s.font} data-active={(typed && i === stage) || undefined}>{s.text}</p>
+                                    <p key={i} data-active={(typed && i === stage) || undefined}>{s.text}</p>
                                 ))}
                             </div>
                         </div>
 
                         {/* decorative, so muted and hidden from screen readers; muted is also what lets it autoplay */}
-                        <video className="about-video" src="/about.mp4" autoPlay muted loop playsInline aria-hidden />
+                        <div className="about-media">
+                            <video className="about-video" src="/about.mp4" autoPlay muted loop playsInline aria-hidden />
+                            <VideoSource>Source: cottonbro studio</VideoSource>
+                        </div>
                     </div>
                 </div>
             </div>

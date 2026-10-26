@@ -114,7 +114,6 @@ export function HowItWorks() {
         <Section id="how-it-works">
             <div ref={scrollRef} className="how-scroll" style={{ '--stages': STAGES.length } as CSSProperties}>
                 <div className="how-sticky">
-                    <h2 className="how-heading">How it works</h2>
 
                     {/* the carousel: every slide side by side in one track, slid left one slide-width per stage */}
                     <div className="how-carousel">

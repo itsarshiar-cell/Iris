@@ -48,7 +48,7 @@ export function Navbar() {
     return (
         <div
             ref={barRef}
-            className={`fixed inset-x-0 top-0 z-50 w-full px-4 py-6 transition-colors duration-500 ${overHero ? 'text-white delay-300' : 'text-black'}`}
+            className={`fixed inset-x-0 top-0 z-50 w-full px-6 py-6 transition-colors duration-500 ${overHero ? 'text-white delay-300' : 'text-black'}`}
         >
             {/* two background layers, since a gradient can't transition but opacity can:
                 the gradient over the hero, solid white everywhere else so page content doesn't show through.
@@ -64,7 +64,8 @@ export function Navbar() {
                 className={`absolute inset-0 -z-10 bg-linear-to-b from-black to-transparent transition-opacity duration-500 ${overHero ? 'opacity-100 delay-300' : 'opacity-0'}`}
             />
 
-            <div className="mx-auto flex max-w-6xl items-center justify-between sm:px-6 lg:px-8">
+            {/* same max width as .about-grid in site.css, so the logo and button line up with the About cards */}
+            <div className="mx-auto flex max-w-[60rem] items-center justify-between">
                 <Link to="/" className="font-catamaran text-3xl tracking-tight">
                     iris
                 </Link>
