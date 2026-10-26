@@ -1,0 +1,40 @@
+/* site.css: styles for the informative pages (site/ components). The demo's styles live in App.css. */
+
+.site {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+
+  main {
+    flex: 1;
+  }
+}
+
+/* ---- navbar ---- */
+
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.navbar-links {
+  display: flex;
+  gap: 16px;
+  margin-right: auto;
+}
+
+/* ---- hero ---- */
+
+.hero {
+}
+
+/* ---- section ---- */
+
+.section {
+}
+
+/* ---- footer ---- */
+
+.footer {
+}

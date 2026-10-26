@@ -79,8 +79,13 @@ web/src/
     GazeDebug.tsx         eye-tracking test bench
     CalibrationScreen.tsx stub: calibration dots
     FaceCheck.tsx         stub: "move closer / more light" before calibrating
-    Layout.tsx            stub: nav + footer
     ReplySuggestions.tsx, QuickPhrases.tsx, SettingsPanel.tsx, MicToggle.tsx   stubs
+  site/                   parts of the informative pages (mouse-driven, not gaze targets)
+    Layout.tsx            page frame: Navbar + <Outlet /> + Footer
+    Navbar.tsx            page links + "Try the demo"
+    Hero.tsx, Section.tsx building blocks for page content
+    Footer.tsx            stub: links + privacy note
+    site.css              styles for the informative pages
 
 server/
   main.py                 FastAPI app, the /ws endpoint
@@ -100,7 +105,7 @@ Because `confirm.ts` doesn't care where the point comes from, **you don't need a
 | **B. Server** | main.py, transcribe, session, suggest, requirements, Dockerfile | `protocol.ts` | a Python script that sends a WAV file over the socket |
 | **C. Audio frontend** | vad, speak, socket, useSocket, MicToggle | `protocol.ts` | a tiny fake server that replies with a fixed transcript |
 | **D. Demo UI** | ReplySuggestions, QuickPhrases, SettingsPanel, settings, Demo.tsx | nothing | the mouse, hardcoded suggestions |
-| **E. Site + deploy** | Layout, Home, HowItWorks, About, Privacy, hosting config | nothing | a browser |
+| **E. Site + deploy** | `site/`, Home, HowItWorks, About, Privacy, hosting config | nothing | a browser |
 
 Before the streams start: routing in `App.tsx` and moving `Chat` into `pages/Demo.tsx` gets done first, and `protocol.ts` gets agreed on, so nobody has to change those under everyone else.
 
