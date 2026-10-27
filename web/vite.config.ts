@@ -11,9 +11,5 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
-  server: {
-    proxy: {
-      '/ws': { target: 'ws://localhost:8000', ws: true },
-    },
-  },
+  // The backend (api/) isn't served by Vite: run `vercel dev` to get the site and the functions together
 })

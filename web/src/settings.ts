@@ -13,7 +13,8 @@ export type Settings = {
     readAloud: boolean                      // speak sent messages
     voice: string | null                    // browser voice name; null = the browser's default
     rate: number                            // speech speed, 1 = normal
-    tone: Tone 
+    tone: Tone
+    phrases: string[]                       // quick phrases, sent and spoken with one dwell
 }
 
 const DEFAULTS: Settings = {
@@ -23,6 +24,7 @@ const DEFAULTS: Settings = {
     voice: null,
     rate: 1,
     tone: 'casual',
+    phrases: ['Yes', 'No', 'One moment', 'Can you repeat that?'],
 }
 
 const KEY = 'iris.settings'

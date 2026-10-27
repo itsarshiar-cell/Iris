@@ -159,106 +159,91 @@ For now: a "Use eyes / Use mouse" gaze button in the demo's top bar switches mod
 
 ---
 
-## Chunk 2: Python server skeleton (FastAPI)
+## Chunk 2: Backend as Vercel functions
 
-> ⚖️ **Decide first: keep the Python server, or replace it?**
-> The server's job: hold the Gemini and speech-to-text API keys (they can't be in the browser), keep the conversation for each connection, call the APIs, and send results back.
-> - **Keep Python + FastAPI (this plan assumes this):** one long-running server with a WebSocket. Matches the existing design. Needs a second free host besides Vercel.
-> - **Replace it with Vercel serverless functions (TypeScript):** same job, but each request is a separate short HTTP call (no WebSocket, no memory between calls, so the browser sends the history each time). Everything on Vercel, one language. Changes Chunks 2, 3, 4.1 and 10.
-> Either way *some* server is needed; the question is only which kind.
+Decided: **Vercel serverless functions (TypeScript)** instead of a Python server. Everything deploys as one Vercel project.
+The backend only holds the API keys and calls Groq / Gemini; it keeps no memory. The browser sends what each request needs
+(the audio clip, or the history + draft), so no WebSocket. The `server/` folder is no longer used.
 
 ### 2.1 Local setup
-- [ ] Virtual environment, `requirements.txt` with the Gemini SDK, `.env` loading
-- [ ] `uvicorn` running on port 8000
-- [ ] Rename `LLM_API_KEY` in `.env.example` to the Gemini key name
+- [ ] Vercel account; Vercel CLI (`npm i -g vercel`), `vercel login`, `vercel link` in `web/` (project root = `web`)
+- [x] `web/.env.local` with `GROQ_API_KEY` and `GEMINI_API_KEY` (no `VITE_` prefix: those would be sent to the browser); `.env.example` lists the names
+- [ ] `vercel dev` runs the site and the `/api` functions together locally (test it)
+- [x] `vercel.json` rewrite so refreshing `/demo` works (skips `/api`); Vite's old `/ws` proxy removed; `api/` type-checked via `tsconfig.node.json`
 
-### 2.2 `main.py`
-- [ ] FastAPI app, `/health` endpoint (checks the server is up, and wakes it)
-- [ ] `/ws` WebSocket endpoint that checks the connection comes from `ALLOWED_ORIGIN`
-- [ ] Logging
+### 2.2 Endpoints (`web/api/`)
+- [x] `POST /api/transcribe`: WAV clip in → `{ text }` out (Groq `whisper-large-v3-turbo`)
+- [x] `POST /api/suggest`: `{ history, text, partial, tone }` in → `{ candidates }` out (Gemini `gemini-3.5-flash-lite`, thinking low; `GEMINI_MODEL` overrides)
+- [x] Bad input → a clear error status instead of a crash
 
-### 2.3 `session.py`
-- [ ] Per connection: history (speaker, text), current draft, latest request id, tone, usage counters
-- [ ] 💾 Can be seeded from a `resume` message (reopened chat)
-- [ ] Nothing written to disk
+### 2.3 Message types
+- [x] Rewrite `net/protocol.ts` as the request/response types of the two endpoints (imported by both sides)
 
-### 2.4 Message loop
-- [ ] Tell JSON text frames from binary audio, route each message type to its handler
-- [ ] Bad messages get an `error` reply instead of crashing the connection
-- [ ] Disconnect cleans up the session
+### 2.4 Abuse limits
+- [x] Clips up to 15 s; history capped at 40 turns / 500 chars each; per visitor 20 transcriptions and 30 suggestion requests per minute (in-memory per function instance: approximate)
 
-### 2.5 Abuse limits
-The public URL uses your free API keys, so limit each session:
-- [ ] Max clip length, clips per minute, suggestion requests per minute, idle timeout
-
-> ⚖️ **Decide:** The numbers, chosen to fit the Gemini and speech-to-text free tiers.
-
-### 2.6 Test client
-- [ ] Small Python script that connects, sends fake drafts and a WAV file, prints the replies (tests the server without the frontend)
+### 2.5 Leftovers to delete (by hand)
+- [ ] `server/` (whole folder), `web/src/net/socket.ts`, `web/src/net/useSocket.ts`; update CONTRIBUTING.md (still describes the Python server)
 
 ---
 
 ## Chunk 3: Speech-to-text
 
-> ⚖️ **Decide first: the provider (must be free).**
-> - **Gemini audio:** send the clip to Gemini, get text back. One service, one key; shares Gemini's free-tier limits with suggestions.
-> - **Groq (Whisper):** free tier, fast, very accurate; a second API key.
-> - **Self-hosted faster-whisper:** free, no third party, but slower on a free CPU and needs a bigger host (affects 10.2).
-> Check the current free-tier limits and data policies (affects 9.5 Privacy).
+Decided: **Groq Whisper** (free tier, fast, accurate). Check Groq's data policy for the Privacy page (9.5).
 
-### 3.1 `transcribe.py`
-- [ ] Convert the 16 kHz audio into what the provider expects (usually WAV)
-- [ ] Call the provider with a timeout, return text
-- [ ] Drop known noise hallucinations ("Thank you.", "you") and empty results
+### 3.1 `api/transcribe.ts`
+- [x] Receive the clip (WAV, made in the browser), send it to Groq Whisper with a timeout, return the text
+- [x] Drop known noise hallucinations ("Thank you.", "you") and empty results
 
-### 3.2 Connect it to the message loop
-- [ ] Clip arrives → `status: transcribing` → transcribe → `transcript` → add to history → trigger suggestions (Chunk 5) → `status: idle`
-- [ ] Clips handled in order, even if two arrive close together
-- [ ] Provider errors become an `error` message; the app keeps working
+### 3.2 In the browser
+- [x] Clip → "transcribing…" → transcript becomes a "them" bubble (new suggestions: Chunk 5)
+- [x] Clips handled in order, even if two arrive close together
+- [x] Errors show a small message; typing keeps working
 
 ### 3.3 Testing
-- [ ] Run WAV files (clear, noisy, very short, silence) through the test client; check accuracy and time taken
+- [ ] Try clear, noisy, very short and silent clips; check accuracy and time taken
 
 ---
 
 ## Chunk 4: Mic, VAD and connection (frontend)
 
-### 4.1 `socket.ts` / `useSocket.ts`
-- [ ] Connect; reconnect with growing delays
-- [ ] Expose connection state, `sendJson`, `sendAudio`; receive typed messages
-- [ ] URL from `VITE_WS_URL`, else local `/ws`
-- [ ] Close cleanly on unmount (React dev mode mounts twice; otherwise two connections)
+### 4.1 `net/api.ts` (replaces `socket.ts` / `useSocket.ts`)
+- [x] `transcribe(clip)` and `suggest(...)`: small typed `fetch` wrappers for the two endpoints, with timeouts
+- [x] Turn the VAD's audio into a WAV file before sending
 
-### 4.2 `vad.ts`
-- [ ] Install `@ricky0123/vad-web`; make sure its model files are served in dev and production
-- [ ] Mic with echo cancellation, always on while the demo is open
-- [ ] On speech start: tell the UI. On speech end: drop too-short clips, convert, send
-- [ ] `pause()` / `resume()` for Chunk 6
+### 4.2 `vad.ts` + `useMic.ts`
+- [x] `@ricky0123/vad-web` 0.0.31 (Silero v5); model files from a CDN like MediaPipe's
+- [x] Mic with echo cancellation, always on while the demo is open
+- [x] On speech start: tell the UI. On speech end: drop clips under 400 ms, convert, send
+- [ ] `pause()` / `resume()` hooks for Chunk 6 (the VAD has them; useMic needs to expose a "hold while speaking")
+- [ ] Tune sensitivity in a noisy room if needed
 
-> ⚖️ **Decide:** Minimum clip length and VAD sensitivity, tuned in a noisy room.
-
-### 4.3 Mic indicator (`MicToggle.tsx`)
-- [ ] Shows: listening / hearing speech / transcribing / paused while speaking / off
-
-> ⚖️ **Decide:** Indicator only, or also a gaze button to mute (privacy: phone calls, side conversations)?
+### 4.3 Mic toggle (`MicToggle.tsx`)
+- [x] Shows: starting / listening / hearing / writing it down / off / no mic
+- [x] Gaze button `mic` mutes and unmutes (decided: indicator + mute)
 
 ### 4.4 Wiring in the demo
-- [ ] "Listening…" bubble on speech start, replaced by the transcript, removed if the clip was dropped
-- [ ] 💾 Each transcript is saved to the current conversation as it arrives
+- [x] Three-dot "they're talking" bubble while hearing / transcribing, replaced by the transcript
+- [ ] 💾 Each transcript is saved to the current conversation as it arrives (Chunk 7)
 
 ### 4.5 Failure states
-- [ ] Mic denied, server unreachable, reconnecting, server waking up: each gets a clear message; typing keeps working
+- [x] Mic blocked / unavailable, backend not running, Groq errors: a quiet line under the top bar; typing keeps working
 
 ---
 
 ## Chunk 5: Live word suggestions (the core feature)
+
+**Built (2026-10-26):** `api/suggest.ts` (Gemini) + `input/useSuggestions.ts`: asks Gemini when the context changes
+(word finished, new message, tone), caches per context (backspace is instant), filters per letter; the local list
+(`suggest.ts`) fills gaps and covers no-backend. 3 slots, 1–3 words, tone button in the top bar (casual / polite / funny).
+No partial-word requests (5.6 skipped). Still to check: suggestion quality and speed in real use; measuring (5.10).
 
 ### 5.1 `suggest.py`: the prompt
 - [ ] Inputs: conversation history, completed draft words, tone, number of candidates (N), max words per candidate
 - [ ] Ask Gemini for a ranked JSON list
 - [ ] Server checks and cleans the output (bad JSON, duplicates, too long); short timeout
 
-> ⚖️ **Decide:** Which Gemini model (a Flash / Flash-Lite variety): speed vs. quality vs. free-tier limits.
+Decided: the lightest Gemini model (current Flash-Lite; confirm the exact model name in Google AI Studio when setting up).
 > ⚖️ **Decide:** N (about 15–20) and max phrase length (1–3 words).
 > ⚖️ **Decide:** A history safety cap for very long conversations (the plan sends the full current conversation).
 
@@ -308,6 +293,10 @@ The public URL uses your free API keys, so limit each session:
 
 ## Chunk 6: Speaking aloud
 
+**Built (2026-10-26):** `audio/speak.ts` (browser voices) reads sent messages and quick phrases aloud when read-aloud is on
+(default); the mic pauses while it speaks and resumes 0.4 s after (`useMic` `hold`). "Speak again" = dwell on your latest bubble.
+Voice, speed and read-aloud live in the settings panel.
+
 ### 6.1 `speak.ts`
 - [ ] Browser speech with the chosen voice and rate; queue if already speaking; report start and end
 
@@ -352,6 +341,11 @@ Earlier 💾 steps: data shape (0.6), server resume (2.3), saving transcripts (4
 
 ## Chunk 8: Demo screen and settings
 
+**Built (2026-10-26):** top bar = Mic, Tone, Settings. `ui/SettingsPanel.tsx`: full-screen overlay styled like the homepage
+(dwell time, read aloud, voice, speed, eyes/mouse, recalibrate, Done); while open only its targets can be selected.
+`ui/QuickPhrases.tsx`: "Yes", "No", "One moment", "Can you repeat that?" (from `settings.phrases`) above the composer,
+sent and spoken in one dwell. Still open: 8.4 edge cases (face lost, tab hidden, resize); 8.5 mouse-visitor note.
+
 ### 8.1 Final demo layout
 - [ ] Fit, with gaze-sized targets and no overlaps: messages, composer + send, suggestion bar, tone button, keyboard, mic indicator, read-aloud, pause, settings, conversations
 
@@ -389,18 +383,9 @@ Earlier 💾 steps: data shape (0.6), server resume (2.3), saving transcripts (4
 
 ## Chunk 10: Deployment
 
-### 10.1 Frontend on Vercel
-- [ ] Production build; rewrite rule so refreshing `/demo` doesn't 404
-- [ ] Set `VITE_WS_URL`; check `https://` and `wss://`
-
-### 10.2 Backend host
-- [ ] Deploy the `Dockerfile`; secrets as environment variables; `ALLOWED_ORIGIN` = the Vercel URL
-
-> ⚖️ **Decide:** Host (Render, Hugging Face Spaces, Koyeb, …). API-based speech-to-text fits any small free host; self-hosted Whisper needs about 1–2 GB RAM.
-
-### 10.3 Cold starts
-- [ ] Frontend calls `/health` on page load and shows "waking up the server…"
-- [ ] Before recording or judging, open the site a minute early
+### 10.1 One Vercel project (site + `/api` functions)
+- [ ] Root directory `web`; production build; rewrite rule so refreshing `/demo` doesn't 404 (without catching `/api`)
+- [ ] `GROQ_API_KEY` and `GEMINI_API_KEY` as Vercel environment variables (never in the code)
 
 ### 10.4 Production checks
 - [ ] Camera, mic, VAD files and MediaPipe load on the live URL

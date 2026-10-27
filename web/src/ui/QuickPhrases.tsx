@@ -1,8 +1,16 @@
 // QuickPhrases.tsx
 
-// Goal: Phrases that are always available, for fast common answers.
+// Goal: Common answers that are always one dwell away. Slot i is the gaze target "phrase:i";
+// Demo sends (and speaks) phrases[i] right away. The list lives in settings.ts.
 
-// Planned:
-// - "Yes", "No", "One moment", "Can you repeat that?", gaze targets "phrase:i"
-// - Selecting one sends and speaks it immediately
-// - Later: let the user edit the list in settings
+import { gazeTarget, type Dwell } from '../input/confirm'
+
+export function QuickPhrases({ phrases, dwell }: { phrases: string[]; dwell: Dwell }) {
+    return (
+        <div className="phrases">
+            {phrases.map((p, i) => (
+                <div key={p} className="phrase" {...gazeTarget(`phrase:${i}`, dwell)}>{p}</div>
+            ))}
+        </div>
+    )
+}
