@@ -7,7 +7,7 @@ import { eyeState, gazeFeatures, isBlinking, type EyeState } from './features'
 import { predict, type Model } from './calibration'
 import { GazeContext } from './gazeContext'
 import { useMousePoint, type Point } from '../input/confirm'
-import { useSettings } from '../settings'
+import { getSettings, useSettings } from '../settings'
 import { createPointFilter } from './filter'
 import { loadModel } from './storage'
 
@@ -35,7 +35,7 @@ export function GazeProvider() {
         let stop: (() => void) | undefined
         const history: { t: number; p: Point }[] = [] 
         let holdUntil = 0   
-        const smooth = createPointFilter()                           
+        const smooth = createPointFilter(undefined, () => getSettings().filterBeta)                         
         startFaceTracker(videoRef.current!, frame => {
             if (!frame) { eyeRef.current = null; gazeRef.current = null; return } // no face
             const now = performance.now()

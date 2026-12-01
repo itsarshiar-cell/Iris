@@ -5,6 +5,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { DWELL_MS } from './input/confirm'
+import { BETA } from './gaze/filter'
 import type { Tone } from './net/protocol'
 
 export type Settings = {
@@ -13,7 +14,8 @@ export type Settings = {
     readAloud: boolean                      // speak sent messages
     voice: string | null                    // browser voice name; null = the browser's default
     rate: number                            // speech speed, 1 = normal
-    tone: Tone 
+    tone: Tone
+    filterBeta: number                      // gaze smoothing (filter.ts); tuned with the slider on /debug
 }
 
 const DEFAULTS: Settings = {
@@ -23,6 +25,7 @@ const DEFAULTS: Settings = {
     voice: null,
     rate: 1,
     tone: 'casual',
+    filterBeta: BETA,
 }
 
 const KEY = 'iris.settings'
@@ -47,6 +50,9 @@ export function updateSettings(change: Partial<Settings>) {
     } catch {/*empty on purpose */}
     listeners.forEach(l => l())
 }
+
+// The current values without subscribing, for code that runs every frame outside React
+export const getSettings = () => current
 
 function subscribe(listener: () => void) {
     listeners.add(listener)
