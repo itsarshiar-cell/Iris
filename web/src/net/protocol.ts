@@ -1,33 +1,25 @@
 // protocol.ts
 
-// Goal: The messages sent over the WebSocket, in one place. This is the contract between
-// the browser and the server. Keep server/main.py in sync with it by hand: change both together.
-
-// Text frames are JSON with a "type" field (the types below).
-// Binary frames are always one utterance of the other person: Int16 PCM, 16 kHz, mono.
-// Binary frames aren't JSON, so they have no type here.
+// Goal: The shapes of the requests and responses between the browser (net/api.ts) and the
+// backend (the Vercel functions in web/api/). Both sides import these types, so they can't drift apart.
 
 export type Tone = 'casual' | 'polite' | 'funny' // placeholder list, decided in 5.8
 
+// One line of the conversation
 export type Turn = { from: 'them' | 'me'; text: string }
 
-// browser -> server
-export type ClientMsg =
-    // the user's draft changed in a way that needs new suggestions
-    // text: the completed words so far; partial: the half-typed word (only for 5.6, otherwise '')
-    // id: increases with each request, so old answers can be ignored
-    | { type: 'draft'; id: number; text: string; partial: string; tone: Tone }
-    // the user sent a message (so the server's history includes it)
-    | { type: 'sent'; text: string }
-    // a saved conversation was reopened: here is its history so far
-    | { type: 'resume'; history: Turn[] }
+// POST /api/transcribe
+// Request body: one utterance of the other person as a WAV file (16 kHz, mono, 16-bit), Content-Type audio/wav
+export type TranscribeResponse = { text: string } // '' when it was only noise
 
-// server -> browser
-export type ServerMsg =
-    // the other person's words, transcribed
-    | { type: 'transcript'; id: number; text: string }
-    // next words / short phrases, most likely first; id = the draft request they answer
-    | { type: 'suggestions'; id: number; candidates: string[] }
-    // what the server is busy with (for the mic indicator)
-    | { type: 'status'; state: 'transcribing' | 'idle' }
-    | { type: 'error'; message: string }
+// POST /api/suggest
+export type SuggestRequest = {
+    history: Turn[]  // the conversation so far, oldest first
+    text: string     // the user's completed words so far
+    partial: string  // the half-typed word ('' unless asking to complete a word, PLAN 5.6)
+    tone: Tone
+}
+export type SuggestResponse = { candidates: string[] } // next words / short phrases, most likely first
+
+// Any endpoint, when something goes wrong (with a 4xx/5xx status)
+export type ErrorResponse = { error: string }

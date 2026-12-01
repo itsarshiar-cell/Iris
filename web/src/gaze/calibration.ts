@@ -8,8 +8,8 @@
 // const YS = [0.1, 0.35, 0.55, 0.68, 0.8, 0.92]     // 6 rows, 4 of them in the lower half
 // export const TARGETS = YS.flatMap(y => XS.map(x => ({ x, y })))   // 30 dots
 
-const TOP_ROWS = [0.12, 0.38]                    // messages; composer + send button
-const KEY_ROWS = [0.48, 0.58, 0.70, 0.81, 0.93]  // suggestion bar + the 4 key rows (measured on /demo)
+const TOP_ROWS = [0.15, 0.42]                    // messages; quick phrases + composer
+const KEY_ROWS = [0.54, 0.63, 0.72, 0.82, 0.92]  // suggestion bar + the 4 key rows (keyboard = bottom 50%, App.css)
 const SPARSE_COLS = [0.1, 0.5, 0.9]
 const DENSE_COLS = [0.05, 0.27, 0.5, 0.73, 0.95] // the keyboard spans the full width
 

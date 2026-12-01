@@ -16,6 +16,7 @@ export type Settings = {
     rate: number                            // speech speed, 1 = normal
     tone: Tone
     filterBeta: number                      // gaze smoothing (filter.ts); tuned with the slider on /debug
+    phrases: string[]                       // quick phrases, sent and spoken with one dwell
 }
 
 const DEFAULTS: Settings = {
@@ -26,6 +27,7 @@ const DEFAULTS: Settings = {
     rate: 1,
     tone: 'casual',
     filterBeta: BETA,
+    phrases: ['Yes', 'No', 'One moment', 'Can you repeat that?'],
 }
 
 const KEY = 'iris.settings'
