@@ -4,6 +4,8 @@
 // keep the point on the same target long enough and it gets selected.
 
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { onTrigger } from './trigger'
+import type { Settings } from '../settings'
 
 export type Point = { x: number; y: number }
 export type Dwell = { id: string | null; progress: number; pressed: string | null }
@@ -46,7 +48,7 @@ export function createDweller(dwellMs: number) {
 }
 
 // Runs targetAt + the dwell timer every frame on whatever point pointRef holds.
-export function useDwell( pointRef: RefObject<Point | null>, onSelect: (id: string) => void, accept?: (id: string) => boolean, dwellMs=DWELL_MS ): Dwell {
+export function useDwell( pointRef: RefObject<Point | null>, onSelect: (id: string) => void, accept?: (id: string) => boolean, dwellMs=DWELL_MS, confirmMode: Settings['confirmMode'] = 'dwell' ): Dwell {
     const [state, setState] = useState<Dwell>({ id: null, progress: 0, pressed: null })
     const cb = useRef({ onSelect, accept })
     useEffect(() => { cb.current = { onSelect, accept } }) // always call the latest callbacks
@@ -54,18 +56,33 @@ export function useDwell( pointRef: RefObject<Point | null>, onSelect: (id: stri
     useEffect(() => {
         const step = createDweller(dwellMs)
         let raf = 0, current: string | null = null, pressed: string | null = null, pressedUntil = 0
+        let triggered = false // Space was not pressed.
+        
+        const off = confirmMode === 'switch'
+            ? onTrigger(() => { triggered = true })   // switch mode: join, and keep the "leave" function
+            : () => {}                                // dwell mode: don't join; a "leave" function that does nothing
+    
         const loop = (now: number) => {
             const p = pointRef.current
             const s = step(p ? targetAt(p, current, cb.current.accept) : null, now)
             current = s.id
-            if (s.fired) { cb.current.onSelect(s.fired); pressed = s.fired; pressedUntil = now + PRESS_FLASH_MS }
-            const next = { id: s.id, progress: s.progress, pressed: now < pressedUntil ? pressed : null }
+            // which key gets selected this frame (null = none)
+            const fired = confirmMode === 'switch'
+                ? (triggered ? current : null)   // switch: only if Space was pressed, the key you're looking at
+                : s.fired                        // dwell: whatever the timer says, as before
+            triggered = false                    // the note has been read; throw it away
+
+            if (fired) { cb.current.onSelect(fired); pressed = fired; pressedUntil = now + PRESS_FLASH_MS }
+            const next = { id: s.id, progress: confirmMode === 'switch' ? 0 : s.progress, pressed: now < pressedUntil ? pressed : null }
             setState(prev => prev.id === next.id && prev.progress === next.progress && prev.pressed === next.pressed ? prev : next)
             raf = requestAnimationFrame(loop)
         }
         raf = requestAnimationFrame(loop)
-        return () => cancelAnimationFrame(raf)
-    }, [pointRef, dwellMs])
+        return () => {
+            cancelAnimationFrame(raf) 
+            off()
+        }
+    }, [pointRef, dwellMs, confirmMode])
 
     return state
 }

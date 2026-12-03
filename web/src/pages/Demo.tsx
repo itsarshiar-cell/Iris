@@ -102,6 +102,7 @@ export function Demo() {
         if (name === 'rate-down' || name === 'rate-up')
             return updateSettings({ rate: Math.round(clamp(rate + (name === 'rate-up' ? 0.1 : -0.1), 0.6, 1.6) * 10) / 10 })
         if (name === 'read') return updateSettings({ readAloud: !readAloud })
+        if (name === 'confirm') return updateSettings({ confirmMode: settings.confirmMode === 'switch' ? 'dwell' : 'switch' })
         if ((name === 'voice-prev' || name === 'voice-next') && voices.length) {
             const next = voices[(voiceIndex + (name === 'voice-next' ? 1 : voices.length - 1)) % voices.length]
             updateSettings({ voice: next.name })
@@ -137,7 +138,7 @@ export function Demo() {
     // what can be selected right now: only the panel while settings are open, only "resume" while paused
     const accept = (id: string) => settingsOpen ? id.startsWith('settings:') : !paused || id === 'pause'
     const { pointRef, model } = useGaze() // mouse or gaze, depending on the inputMode setting
-    const dwell = useDwell(pointRef, select, accept, dwellMs)
+    const dwell = useDwell(pointRef, select, accept, dwellMs, settings.confirmMode)
 
     // keep the newest message in view
     const listRef = useRef<HTMLDivElement>(null)

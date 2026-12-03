@@ -20,7 +20,7 @@ const shortVoice = (name: string) =>
     name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*(Online|\(Natural\)|-).*$/, '').trim() || name
 
 export function SettingsPanel({ dwell, voiceName, gaze }: Props) {
-    const { dwellMs, readAloud, rate } = useSettings()
+    const { dwellMs, readAloud, rate, confirmMode } = useSettings()
 
     const button = (id: string, content: ReactNode, wide = false) => (
         <div className={wide ? 'settings-button wide' : 'settings-button'} {...gazeTarget(`settings:${id}`, dwell)}>
@@ -67,6 +67,10 @@ export function SettingsPanel({ dwell, voiceName, gaze }: Props) {
                 {card('Calibration', gaze ? 'Saved' : 'Not needed',
                     gaze ? 'Redo it after moving your seat or a change in lighting.' : 'Only used with eye control.',
                     gaze ? button('recalibrate', 'Recalibrate', true) : null)}
+
+                {card('Selecting', confirmMode === 'switch' ? 'Press Space' : 'Dwell',
+                    'Dwell: look and wait. Press space: look, then press (stands in for the EMG sensor).',
+                    button('confirm', confirmMode === 'switch' ? 'Use dwell' : 'Use Space', true))}
             </div>
         </div>
     )

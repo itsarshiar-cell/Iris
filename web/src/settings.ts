@@ -17,6 +17,7 @@ export type Settings = {
     tone: Tone
     filterBeta: number                      // gaze smoothing (filter.ts); tuned with the slider on /debug
     phrases: string[]                       // quick phrases, sent and spoken with one dwell
+    confirmMode: 'dwell' | 'switch'         // dwell = look and wait; switch = press space to confirm (emg stand in)
 }
 
 const DEFAULTS: Settings = {
@@ -28,6 +29,7 @@ const DEFAULTS: Settings = {
     tone: 'casual',
     filterBeta: BETA,
     phrases: ['Yes', 'No', 'One moment', 'Can you repeat that?'],
+    confirmMode: 'dwell',
 }
 
 const KEY = 'iris.settings'
